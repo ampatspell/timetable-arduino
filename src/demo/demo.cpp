@@ -2,7 +2,7 @@
 #include "../app.h" // colours
 #include "../base/util.h"
 
-#define TITLE_TEXT "Čau, Maija saule!"
+#define TITLE_TEXT "Čau, Maija saule! ❤"
 #define GAP 10              // px between the icon, the title and the number
 #define TEXT_BUFFER_SIZE 11 // the longest number, 10 digits, and the end of the string
 
