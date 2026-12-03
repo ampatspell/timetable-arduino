@@ -1,5 +1,9 @@
 #include "app.h"
 #include "base/util.h"
+#include "items/buses_item.h"
+#include "items/message_item.h"
+#include "items/sun_item.h"
+#include "items/weather_item.h"
 #include "screens/main_screen.h"
 #include "screens/message_screen.h"
 #include "screens/screens.h"
@@ -7,26 +11,13 @@
 // https://www.waveshare.com/ESP32-S3-Touch-LCD-1.69.htm
 // https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69
 
-// The main screen's blocks, in the order of s_main_items.
-typedef enum {
-  MAIN_ITEM_MESSAGE,
-  MAIN_ITEM_BUSES,
-  MAIN_ITEM_WEATHER,
-  MAIN_ITEM_SUN,
-  MAIN_ITEM_COUNT,
-} MainItem;
-
-// Only titles for now, there's no data to show yet.
-static const MainScreenItem s_main_items[MAIN_ITEM_COUNT] = {
-    {.icon = ICON_ID_SUN, .text = "Čau!"},
-    {.icon = ICON_ID_BUS_STOP, .text = "Autobusi"},
-    {.icon = ICON_ID_CLOUD_SNOW, .text = "Laika ziņas"},
-    {.icon = ICON_ID_SUNRISE, .text = "Saullēkts\nun saulriets"},
-};
-
 struct App {
   BaseRef base; // not owned
-  MainScreenRef main_screen;
+  MessageItemRef message_item;
+  BusesItemRef buses_item;
+  WeatherItemRef weather_item;
+  SunItemRef sun_item;
+  MainScreenRef main_screen; // shows the items' blocks
   MessageScreenRef message_screen;
   ScreensRef screens;
 };
@@ -75,11 +66,8 @@ static void prv_show_message_screen(AppRef app) {
   screens_show(app->screens, screen, SCREENS_DIRECTION_LEFT);
 }
 
-static void prv_handle_main_item_tap(int index, void *context) {
-  LOG_INFO("Main screen's block %d tapped", index);
-  if (index == MAIN_ITEM_MESSAGE) {
-    prv_show_message_screen((AppRef)context);
-  }
+static void prv_handle_message_item_tap(void *context) {
+  prv_show_message_screen((AppRef)context);
 }
 
 static void prv_handle_message_tap(void *context) {
@@ -92,17 +80,38 @@ AppRef app_init(AppOptions options) {
   ALLOC_REF(AppRef, app);
   app->base = options.base;
 
-  app->main_screen = main_screen_init(MainScreenOptions{
-      .ctx = base_get_context(app->base),
-      .items = s_main_items,
-      .item_count = MAIN_ITEM_COUNT,
-      .handler = prv_handle_main_item_tap,
+  ContextRef ctx = base_get_context(app->base);
+
+  app->message_item = message_item_init(MessageItemOptions{
+      .ctx = ctx,
+      .handler = prv_handle_message_item_tap,
       .context = app,
+  });
+  GUARD_INIT(app->message_item, app_deinit, app);
+
+  app->buses_item = buses_item_init(BusesItemOptions{.ctx = ctx});
+  GUARD_INIT(app->buses_item, app_deinit, app);
+
+  app->weather_item = weather_item_init(WeatherItemOptions{.ctx = ctx});
+  GUARD_INIT(app->weather_item, app_deinit, app);
+
+  app->sun_item = sun_item_init(SunItemOptions{.ctx = ctx});
+  GUARD_INIT(app->sun_item, app_deinit, app);
+
+  const BlockRef blocks[] = {
+      message_item_get_block(app->message_item),
+      buses_item_get_block(app->buses_item),
+      weather_item_get_block(app->weather_item),
+      sun_item_get_block(app->sun_item),
+  };
+  app->main_screen = main_screen_init(MainScreenOptions{
+      .blocks = blocks,
+      .block_count = sizeof(blocks) / sizeof(blocks[0]),
   });
   GUARD_INIT(app->main_screen, app_deinit, app);
 
   app->message_screen = message_screen_init(MessageScreenOptions{
-      .ctx = base_get_context(app->base),
+      .ctx = ctx,
       .icon = ICON_ID_SUN,
       .text = "Čau,\nMaija saule! ❤",
       .handler = prv_handle_message_tap,
@@ -131,7 +140,10 @@ void app_update(AppRef app) {
   if (!app) {
     return;
   }
-  screens_update(app->screens);
+  buses_item_update(app->buses_item);
+  weather_item_update(app->weather_item);
+  sun_item_update(app->sun_item);
+  screens_update(app->screens); // after the items, to draw what they changed
 }
 
 void app_draw(AppRef app) {
@@ -148,5 +160,9 @@ void app_deinit(AppRef app) {
   screens_deinit(app->screens);
   message_screen_deinit(app->message_screen);
   main_screen_deinit(app->main_screen);
+  sun_item_deinit(app->sun_item);
+  weather_item_deinit(app->weather_item);
+  buses_item_deinit(app->buses_item);
+  message_item_deinit(app->message_item);
   free(app);
 }

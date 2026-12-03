@@ -19,7 +19,7 @@ typedef struct {
 
 // An icon with one or two lines of text to the right of it, in the app's colours. The icon is centred on the first
 // line's capitals, also when there are two lines. Returns NULL without a context, or if allocation fails. Owned
-// by the screen that shows it.
+// by the screen that shows it, or by an item (src/items) that a screen shows.
 BlockRef block_init(BlockOptions options);
 
 // UTF-8, copied, up to 127 bytes; the rest is cut off. "\n" starts the second line; a third one and on aren't drawn.

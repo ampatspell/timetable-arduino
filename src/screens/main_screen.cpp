@@ -1,33 +1,13 @@
 #include "main_screen.h"
 #include "../app.h" // margin
 #include "../base/util.h"
-#include "../block/block.h"
 
 #define BLOCK_GAP 16 // px between blocks; from 16 on, the areas where they take taps don't overlap (block_tap)
 
 struct MainScreen {
-  BlockRef blocks[MAIN_SCREEN_MAX_ITEMS]; // the first block_count are set
+  BlockRef blocks[MAIN_SCREEN_MAX_BLOCKS]; // the first block_count are set; not owned
   int block_count;
-  MainScreenHandler handler;
-  void *context;
 };
-
-static void prv_handle_block_tap(BlockRef block, void *context) {
-  MainScreenRef screen = (MainScreenRef)context;
-  if (!screen->handler) {
-    return;
-  }
-  for (int i = 0; i < screen->block_count; i++) {
-    if (screen->blocks[i] == block) {
-      screen->handler(i, screen->context);
-      return;
-    }
-  }
-}
-
-static BlockRef prv_get_block(MainScreenRef screen, int index) {
-  return screen && index >= 0 && index < screen->block_count ? screen->blocks[index] : NULL;
-}
 
 // Of all blocks and the gaps between them.
 static int16_t prv_get_height(MainScreenRef screen) {
@@ -39,34 +19,17 @@ static int16_t prv_get_height(MainScreenRef screen) {
 }
 
 MainScreenRef main_screen_init(MainScreenOptions options) {
-  GUARD_OPTIONS(options.ctx, "Main screen needs a context");
-  GUARD_OPTIONS(options.items && options.item_count > 0 && options.item_count <= MAIN_SCREEN_MAX_ITEMS,
-                "Main screen needs 1 to %d items", MAIN_SCREEN_MAX_ITEMS);
-  ALLOC_REF(MainScreenRef, screen);
-  screen->handler = options.handler;
-  screen->context = options.context;
-
-  for (int i = 0; i < options.item_count; i++) {
-    screen->blocks[i] = block_init(BlockOptions{
-        .ctx = options.ctx,
-        .icon = options.items[i].icon,
-        .text = options.items[i].text,
-        .handler = prv_handle_block_tap,
-        .context = screen,
-    });
-    GUARD_INIT(screen->blocks[i], main_screen_deinit, screen);
-    screen->block_count++;
+  GUARD_OPTIONS(options.blocks && options.block_count > 0 && options.block_count <= MAIN_SCREEN_MAX_BLOCKS,
+                "Main screen needs 1 to %d blocks", MAIN_SCREEN_MAX_BLOCKS);
+  for (int i = 0; i < options.block_count; i++) {
+    GUARD_OPTIONS(options.blocks[i], "Main screen's block %d is NULL", i);
   }
-
+  ALLOC_REF(MainScreenRef, screen);
+  screen->block_count = options.block_count;
+  for (int i = 0; i < options.block_count; i++) {
+    screen->blocks[i] = options.blocks[i];
+  }
   return screen;
-}
-
-void main_screen_set_text(MainScreenRef screen, int index, const char *text) {
-  block_set_text(prv_get_block(screen, index), text);
-}
-
-void main_screen_set_icon(MainScreenRef screen, int index, IconId icon) {
-  block_set_icon(prv_get_block(screen, index), icon);
 }
 
 bool main_screen_update(MainScreenRef screen) {
@@ -108,9 +71,6 @@ void main_screen_tap(MainScreenRef screen, Point point) {
 void main_screen_deinit(MainScreenRef screen) {
   if (!screen) {
     return;
-  }
-  for (int i = screen->block_count - 1; i >= 0; i--) {
-    block_deinit(screen->blocks[i]);
   }
   free(screen);
 }

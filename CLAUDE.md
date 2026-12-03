@@ -24,13 +24,15 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the main screen, a list of blocks (`s_main_items` in `app.cpp`; only titles for now). The first block opens the message screen, and a tap on the message goes back.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the main screen, a list of blocks. The first block opens the message screen, and a tap on the message goes back.
+
+Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block, changes what it shows and handles its taps. If a tap has to switch screens, the item calls a handler of the app's. The app owns the items, calls their `_update` on every loop, also while another screen is shown, and passes their blocks to the main screen, which only lays them out. The buses, weather and sun items only have a title for now.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
 ## Touch
 
-The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap`, the shown `Screen`'s `tap` and then `block_tap`, which calls the block's handler if the tap is in its frame or just outside it. A screen places its blocks with `block_set_origin` when it draws; the frame's size comes from the text. The app logs taps on blocks; on the main screen only the first one does something else too, see Screens.
+The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap`, the shown `Screen`'s `tap` and then `block_tap`, which calls the block's handler if the tap is in its frame or just outside it. A screen places its blocks with `block_set_origin` when it draws; the frame's size comes from the text. Taps on blocks are logged; on the main screen only the first one does something else too, see Screens.
 
 The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
 
@@ -58,7 +60,7 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h                    what the device does: owns the screens and switches between them
+src/app.cpp/.h                    what the device does: owns the main screen's items and the screens, and switches between them
 src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
@@ -73,9 +75,10 @@ src/base/rect.h                   Rect, a Point and a size
 src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
-src/screens/main_screen.cpp/.h    a screen with a list of blocks that can be tapped; owned by the app
+src/screens/main_screen.cpp/.h    a screen with a list of the items' blocks; owned by the app
 src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; owned by the app
-src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen
+src/items/<name>_item.cpp/.h      one item on the main screen, with its logic and block: message, buses, weather, sun; owned by the app
+src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen or an item
 src/<folder>/<name>.cpp/.h        one feature each
 ```
 
