@@ -24,7 +24,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it switches between two placeholders on a timer.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it switches between the message screen and a placeholder on a timer.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
@@ -38,7 +38,7 @@ The font doesn't have every ASCII character (no `/`, `%` or `'`): the font modul
 
 ## Icons
 
-Modules draw icons with `icons_draw` (`src/base/icons.h`), in any colour on a given background, like text; they take the `IconsRef` in their options, `base_get_icons(base)` returns it.
+Modules draw icons with `icons_draw` (`src/base/icons.h`) on the `DisplayRef` in its options, in any colour on a given background, like text; they take the `IconsRef` in their options, `base_get_icons(base)` returns it.
 
 `tools/icons/icons.py` writes the alpha channels of the 24x24 PNGs in `tools/icons` to `src/base/generated/icons_24x24.h`, in the same format as the font; don't edit it. Each icon gets an `IconId` from its file name without the icon set's prefix: `tabler-icon-bus-stop.png` is `ICON_ID_BUS_STOP`. To add an icon, put its PNG there and run `./tools/icons/icons.py` (needs `uv`).
 
@@ -59,6 +59,7 @@ src/base/icons.cpp/.h             draws antialiased icons; owned by the base
 src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
+src/screens/message_screen.cpp/.h  a screen with an icon and a message, which can be changed; owned by the app
 src/placeholder/placeholder.cpp/.h  two lines of text, for a screen that isn't there yet; owned by the app
 src/<folder>/<name>.cpp/.h        one feature each
 ```
