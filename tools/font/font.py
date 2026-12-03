@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow==12.*", "fonttools==4.*"]
 # ///
-"""Renders the glyphs in glyphs.txt to font-10x21.png, and writes the same pixels to src/base/font_10x21.h.
+"""Renders the glyphs in glyphs.txt to font-10x21.png, and writes the same pixels to src/base/generated/font_10x21.h.
 
 Needs uv (it fetches the dependencies) and Ubuntu Mono Regular in ~/Library/Fonts. Glyphs it doesn't have come from
 macOS's Zapf Dingbats.
@@ -28,7 +28,7 @@ COLUMNS = 16  # glyphs in a row of the PNG
 root = Path(__file__).resolve().parent.parent.parent
 glyphs_path = root / "tools/font/glyphs.txt"
 png_path = root / "tools/font/font-10x21.png"
-header_path = root / "src/base/font_10x21.h"
+header_path = root / "src/base/generated/font_10x21.h"
 
 
 def read_glyphs():

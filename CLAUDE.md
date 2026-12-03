@@ -24,7 +24,7 @@ The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the b
 
 Modules draw text with `font_draw_text` (`src/base/font.h`); they take the `FontRef` in their options, `base_get_font(base)` returns it. It blends the text's edges into the background colour it's given: it can't read what's on the display.
 
-`tools/font/font.py` renders the glyphs listed in `tools/font/glyphs.txt` in Ubuntu Mono Regular, 20 px, antialiased, to `tools/font/font-10x21.png`, and writes the same pixels to `src/base/font_10x21.h`; don't edit either. To add a character, add it to `glyphs.txt` (line breaks and spaces there don't count) and run `./tools/font/font.py`. It needs `uv` and the font in `~/Library/Fonts`. `❤` isn't in Ubuntu Mono: it comes from macOS's Zapf Dingbats, scaled to fit the cell. The font size, baseline and weight (`GAMMA`) match the previous timetable project's font.
+`tools/font/font.py` renders the glyphs listed in `tools/font/glyphs.txt` in Ubuntu Mono Regular, 20 px, antialiased, to `tools/font/font-10x21.png`, and writes the same pixels to `src/base/generated/font_10x21.h`; don't edit either. To add a character, add it to `glyphs.txt` (line breaks and spaces there don't count) and run `./tools/font/font.py`. It needs `uv` and the font in `~/Library/Fonts`. `❤` isn't in Ubuntu Mono: it comes from macOS's Zapf Dingbats, scaled to fit the cell. The font size, baseline and weight (`GAMMA`) match the previous timetable project's font.
 
 The font doesn't have every ASCII character (no `/`, `%` or `'`): the font module draws those as `?`, and a space as an empty cell. Only `font.cpp` includes the generated file.
 
@@ -32,25 +32,25 @@ The font doesn't have every ASCII character (no `/`, `%` or `'`): the font modul
 
 Modules draw icons with `icons_draw` (`src/base/icons.h`), in any colour on a given background, like text; they take the `IconsRef` in their options, `base_get_icons(base)` returns it.
 
-`tools/icons/icons.py` writes the alpha channels of the 24x24 PNGs in `tools/icons` to `src/base/icons_24x24.h`, in the same format as the font; don't edit it. Each icon gets an `IconId` from its file name without the icon set's prefix: `tabler-icon-bus-stop.png` is `ICON_ID_BUS_STOP`. To add an icon, put its PNG there and run `./tools/icons/icons.py` (needs `uv`).
+`tools/icons/icons.py` writes the alpha channels of the 24x24 PNGs in `tools/icons` to `src/base/generated/icons_24x24.h`, in the same format as the font; don't edit it. Each icon gets an `IconId` from its file name without the icon set's prefix: `tabler-icon-bus-stop.png` is `ICON_ID_BUS_STOP`. To add an icon, put its PNG there and run `./tools/icons/icons.py` (needs `uv`).
 
 ## Code style: modules with opaque types
 
 Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`), adapted to Arduino. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
 
 ```
-timetable.ino               #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h              what the device does: owns the features and runs them, for now the demo
-src/base/base.cpp/.h        the foundation: starts the serial log and the display, owns the font, the icons and the app
-src/base/display.h          DisplayRef, the type of the library's display
-src/base/color.cpp/.h       blends RGB565 colours, for the smooth edges of text and icons
-src/base/font.cpp/.h        draws antialiased text; owned by the base
-src/base/font_10x21.h       the font's pixels and characters; generated, see Font
-src/base/icons.cpp/.h       draws antialiased icons; owned by the base
-src/base/icons_24x24.h      the icons' pixels and ids; generated, see Icons
-src/base/util.h             logging, guards, MIN/MAX/CLAMP
-src/demo/demo.cpp/.h        shows a sun, a greeting and a number that goes up on every update; owned by the app
-src/<folder>/<name>.cpp/.h  one feature each
+timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
+src/app.cpp/.h                    what the device does: owns the features and runs them, for now the demo
+src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the font, the icons and the app
+src/base/display.h                DisplayRef, the type of the library's display
+src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
+src/base/font.cpp/.h              draws antialiased text; owned by the base
+src/base/generated/font_10x21.h   the font's pixels and characters; generated, see Font
+src/base/icons.cpp/.h             draws antialiased icons; owned by the base
+src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
+src/base/util.h                   logging, guards, MIN/MAX/CLAMP
+src/demo/demo.cpp/.h              shows a sun, a greeting and a number that goes up on every update; owned by the app
+src/<folder>/<name>.cpp/.h        one feature each
 ```
 
 All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../demo/demo.h"`, `"../base/util.h"`).

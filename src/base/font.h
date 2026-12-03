@@ -15,8 +15,8 @@ typedef struct {
   uint16_t background; // RGB565; fills the characters' cells, and the text's smooth edges are blended into it
 } FontTextOptions;
 
-// Draws antialiased text in the 10x21 px monospace font (font_10x21.h). Returns NULL without a display or if allocation
-// fails. Owned by the base (base.h).
+// Draws antialiased text in the 10x21 px monospace font (generated/font_10x21.h). Returns NULL without a display or if
+// allocation fails. Owned by the base (base.h).
 FontRef font_init(FontOptions options);
 
 // Draws UTF-8 text on one line, straight to the display: no wrapping, and what's outside the display is cut off. Each

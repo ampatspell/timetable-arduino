@@ -1,6 +1,6 @@
 #include "font.h"
 #include "color.h"
-#include "font_10x21.h"
+#include "generated/font_10x21.h"
 #include "util.h"
 
 #define GLYPH_SIZE (FONT_10X21_WIDTH * FONT_10X21_HEIGHT) // px, and bytes in font_10x21_data

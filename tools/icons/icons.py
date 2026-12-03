@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow==12.*"]
 # ///
-"""Writes the alpha channels of the PNGs next to this script to src/base/icons_24x24.h.
+"""Writes the alpha channels of the PNGs next to this script to src/base/generated/icons_24x24.h.
 
 An icon's id comes from its file name, without the icon set's: tabler-icon-bus-stop.png is ICON_ID_BUS_STOP.
 Needs uv (it fetches the dependencies).
@@ -20,7 +20,7 @@ PREFIXES = ("tabler-icon-", "lucide-")  # icon sets, left out of the ids
 
 root = Path(__file__).resolve().parent.parent.parent
 icons_path = root / "tools/icons"
-header_path = root / "src/base/icons_24x24.h"
+header_path = root / "src/base/generated/icons_24x24.h"
 
 
 def get_id(path):
