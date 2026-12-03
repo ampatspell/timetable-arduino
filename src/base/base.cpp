@@ -4,6 +4,7 @@
 #include <pin_config.h> // LCD pins and size
 
 #define SERIAL_BAUD 115200
+#define DISPLAY_ROTATION 1    // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
 #define DISPLAY_ROW_OFFSET 20 // the panel's 280 rows start at row 20 of the controller's memory
 
 struct Base {
@@ -17,7 +18,7 @@ HWCDC USBSerial; // declared in util.h, for LOG_*
 
 // The library's C++ objects; static, so there's nothing to allocate or free.
 static Arduino_ESP32SPI s_bus(LCD_DC, LCD_CS, LCD_SCK, LCD_MOSI);
-static Arduino_ST7789 s_display(&s_bus, LCD_RST, 0 /* rotation */, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, 0,
+static Arduino_ST7789 s_display(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, 0,
                                 DISPLAY_ROW_OFFSET, 0, DISPLAY_ROW_OFFSET);
 
 static DisplayRef prv_display_begin(void) {
