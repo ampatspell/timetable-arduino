@@ -1,5 +1,6 @@
 #include "base.h"
 #include "../app.h"
+#include "touch.h"
 #include "util.h"
 #include <pin_config.h> // LCD pins and size
 
@@ -10,8 +11,8 @@
 
 struct Base {
   DisplayRef display; // s_display, not owned
-  FontRef font;
-  IconsRef icons;
+  ContextRef ctx;
+  TouchRef touch; // NULL if it didn't start
   AppRef app;
 };
 
@@ -32,6 +33,10 @@ static DisplayRef prv_display_begin(void) {
   return display;
 }
 
+static void prv_handle_tap(Point point, void *context) {
+  app_tap(((BaseRef)context)->app, point);
+}
+
 BaseRef base_init(void) {
   USBSerial.begin(SERIAL_BAUD);
   LOG_INFO("Base starting, reset reason: %d", (int)esp_reset_reason());
@@ -41,11 +46,15 @@ BaseRef base_init(void) {
   base->display = prv_display_begin();
   GUARD_INIT(base->display, base_deinit, base);
 
-  base->font = font_init();
-  GUARD_INIT(base->font, base_deinit, base);
+  base->ctx = context_init();
+  GUARD_INIT(base->ctx, base_deinit, base);
 
-  base->icons = icons_init();
-  GUARD_INIT(base->icons, base_deinit, base);
+  // Not guarded: without touch there's still something to see.
+  base->touch = touch_init(TouchOptions{
+      .display = base->display,
+      .handler = prv_handle_tap,
+      .context = base,
+  });
 
   base->app = app_init(AppOptions{.base = base}); // last: it uses the rest
   GUARD_INIT(base->app, base_deinit, base);
@@ -58,6 +67,7 @@ void base_loop(BaseRef base) {
   if (!base) {
     return;
   }
+  touch_update(base->touch);
   app_update(base->app);
   app_draw(base->app);
   delay(5); // let the CPU idle between updates
@@ -67,12 +77,8 @@ DisplayRef base_get_display(BaseRef base) {
   return base ? base->display : NULL;
 }
 
-FontRef base_get_font(BaseRef base) {
-  return base ? base->font : NULL;
-}
-
-IconsRef base_get_icons(BaseRef base) {
-  return base ? base->icons : NULL;
+ContextRef base_get_context(BaseRef base) {
+  return base ? base->ctx : NULL;
 }
 
 void base_deinit(BaseRef base) {
@@ -80,7 +86,7 @@ void base_deinit(BaseRef base) {
     return;
   }
   app_deinit(base->app);
-  icons_deinit(base->icons);
-  font_deinit(base->font);
+  touch_deinit(base->touch);
+  context_deinit(base->ctx);
   free(base);
 }

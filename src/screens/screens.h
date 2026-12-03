@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../base/display.h"
+#include "../base/point.h"
 
 typedef struct Screens *ScreensRef; // opaque: struct is only defined in screens.cpp
 
@@ -12,6 +13,8 @@ typedef struct {
   // Draws the whole screen on a display that's cleared to the background. It's a canvas, not the panel: don't keep it.
   // Called when the screen is about to be shown and after update returned true.
   void (*draw)(DisplayRef display, void *context);
+  // A tap at a point on the screen. Called while the screen is shown and not sliding.
+  void (*tap)(Point point, void *context);
   void *context; // passed to the handlers; not owned, must outlive the screens module
 } Screen;
 
@@ -33,6 +36,9 @@ ScreensRef screens_init(ScreensOptions options);
 // Slides to a screen, or just shows it if it's the first one. Calls its draw right away, then neither screen's handlers
 // until the slide is over. Returns false and does nothing during a slide, or for NULL.
 bool screens_show(ScreensRef screens, Screen screen, ScreensDirection direction);
+
+// Passes a tap at a point on the panel on to the shown screen. Taps during a slide are dropped. No-op for NULL.
+void screens_tap(ScreensRef screens, Point point);
 
 // Call on every loop: moves the slide on, or updates the shown screen. No-op for NULL.
 void screens_update(ScreensRef screens);

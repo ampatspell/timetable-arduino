@@ -37,8 +37,8 @@ static void prv_draw_slide(ScreensRef screens) {
   int16_t width = screens->display->width();
   int16_t sign = screens->direction == SCREENS_DIRECTION_LEFT ? -1 : 1;
   int16_t x = sign * screens->offset;
-  canvas_draw(screens->canvas, screens->display, x, 0);
-  canvas_draw(screens->next_canvas, screens->display, x - sign * width, 0);
+  canvas_draw(screens->canvas, screens->display, Point{.x = x, .y = 0});
+  canvas_draw(screens->next_canvas, screens->display, Point{.x = (int16_t)(x - sign * width), .y = 0});
 }
 
 static void prv_end_slide(ScreensRef screens) {
@@ -83,6 +83,15 @@ bool screens_show(ScreensRef screens, Screen screen, ScreensDirection direction)
   return true;
 }
 
+void screens_tap(ScreensRef screens, Point point) {
+  if (!screens || !screens->has_screen || screens->is_sliding) {
+    return;
+  }
+  if (screens->screen.tap) {
+    screens->screen.tap(point, screens->screen.context);
+  }
+}
+
 void screens_update(ScreensRef screens) {
   if (!screens || !screens->has_screen) {
     return;
@@ -107,7 +116,7 @@ void screens_draw(ScreensRef screens) {
   }
   screens->is_dirty = false;
   if (!screens->is_sliding) {
-    canvas_draw(screens->canvas, screens->display, 0, 0);
+    canvas_draw(screens->canvas, screens->display, Point{.x = 0, .y = 0});
     return;
   }
   prv_draw_slide(screens);

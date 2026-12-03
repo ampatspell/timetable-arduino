@@ -14,7 +14,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 `tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
 
-`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. Nothing is logged after boot.
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only taps on the message are logged.
 
 ## Display
 
@@ -24,13 +24,23 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it switches between the message screen and a placeholder on a timer.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it only shows the message screen.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
+## Touch
+
+The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap`, the shown `Screen`'s `tap` and then `block_tap`, which calls the block's handler if the tap is in its frame or just outside it. A screen places its blocks with `block_set_origin` when it draws; the frame's size comes from the text. For now the app only logs a tap on the message.
+
+The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
+
+## Context
+
+The context (`src/base/context.h`) owns the font and the icons. Modules that draw take the `ContextRef` in their options, as `ctx` (`context` is a handler's `void *context`), and pass it on to the modules they create; `base_get_context(base)` returns it.
+
 ## Font
 
-Modules draw text with `font_draw_text` (`src/base/font.h`) on the `DisplayRef` in its options; they take the `FontRef` in their options, `base_get_font(base)` returns it. It blends the text's edges into the background colour it's given: it can't read what's on the display.
+Modules draw text with `font_draw_text` (`src/base/font.h`) on the `DisplayRef` in its options; they get the `FontRef` with `context_get_font(ctx)`, see Context. It blends the text's edges into the background colour it's given: it can't read what's on the display.
 
 `tools/font/font.py` renders the glyphs listed in `tools/font/glyphs.txt` in Ubuntu Mono Regular, 20 px, antialiased, to `tools/font/font-10x21.png`, and writes the same pixels to `src/base/generated/font_10x21.h`; don't edit either. To add a character, add it to `glyphs.txt` (line breaks and spaces there don't count) and run `./tools/font/font.py`. It needs `uv` and the font in `~/Library/Fonts`. `❤` isn't in Ubuntu Mono: it comes from macOS's Zapf Dingbats, scaled to fit the cell. The font size, baseline and weight (`GAMMA`) match the previous timetable project's font.
 
@@ -38,7 +48,7 @@ The font doesn't have every ASCII character (no `/`, `%` or `'`): the font modul
 
 ## Icons
 
-Modules draw icons with `icons_draw` (`src/base/icons.h`) on the `DisplayRef` in its options, in any colour on a given background, like text; they take the `IconsRef` in their options, `base_get_icons(base)` returns it.
+Modules draw icons with `icons_draw` (`src/base/icons.h`) on the `DisplayRef` in its options, in any colour on a given background, like text; they get the `IconsRef` with `context_get_icons(ctx)`, see Context.
 
 `tools/icons/icons.py` writes the alpha channels of the 24x24 PNGs in `tools/icons` to `src/base/generated/icons_24x24.h`, in the same format as the font; don't edit it. Each icon gets an `IconId` from its file name without the icon set's prefix: `tabler-icon-bus-stop.png` is `ICON_ID_BUS_STOP`. To add an icon, put its PNG there and run `./tools/icons/icons.py` (needs `uv`).
 
@@ -49,19 +59,22 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h                    what the device does: owns the screens and switches between them
-src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the font, the icons and the app
+src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
 src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
-src/base/font.cpp/.h              draws antialiased text; owned by the base
+src/base/context.cpp/.h           the font and the icons, in one ref to pass to modules; owned by the base
+src/base/font.cpp/.h              draws antialiased text; owned by the context
 src/base/generated/font_10x21.h   the font's pixels and characters; generated, see Font
-src/base/icons.cpp/.h             draws antialiased icons; owned by the base
+src/base/icons.cpp/.h             draws antialiased icons; owned by the context
 src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
+src/base/point.h                  Point, a position; use it instead of separate x and y
+src/base/rect.h                   Rect, a Point and a size
+src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
 src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; owned by the app
 src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen
-src/placeholder/placeholder.cpp/.h  two blocks, for a screen that isn't there yet; owned by the app
 src/<folder>/<name>.cpp/.h        one feature each
 ```
 

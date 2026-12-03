@@ -21,7 +21,8 @@ void icons_draw(IconsRef icons, IconId id, IconsDrawOptions options) {
   for (int i = 0; i < ICON_SIZE; i++) {
     icons->pixels[i] = color_blend(options.color, options.background, icon[i]);
   }
-  options.display->draw16bitRGBBitmap(options.x, options.y, icons->pixels, ICONS_24X24_WIDTH, ICONS_24X24_HEIGHT);
+  options.display->draw16bitRGBBitmap(options.origin.x, options.origin.y, icons->pixels, ICONS_24X24_WIDTH,
+                                      ICONS_24X24_HEIGHT);
 }
 
 int16_t icons_get_width(IconsRef icons) {

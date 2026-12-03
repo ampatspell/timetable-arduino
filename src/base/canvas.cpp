@@ -49,11 +49,11 @@ DisplayRef canvas_get_display(CanvasRef canvas) {
   return canvas ? canvas->display : NULL;
 }
 
-void canvas_draw(CanvasRef canvas, DisplayRef display, int16_t x, int16_t y) {
+void canvas_draw(CanvasRef canvas, DisplayRef display, Point origin) {
   if (!canvas || !display) {
     return;
   }
-  display->draw16bitRGBBitmap(x, y, canvas->display->getFramebuffer(), canvas->display->width(),
+  display->draw16bitRGBBitmap(origin.x, origin.y, canvas->display->getFramebuffer(), canvas->display->width(),
                               canvas->display->height());
 }
 
