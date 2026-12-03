@@ -1,4 +1,5 @@
 #include "font.h"
+#include "color.h"
 #include "font_10x21.h"
 #include "util.h"
 
@@ -35,23 +36,10 @@ static const uint8_t *prv_find_glyph(const char *character, size_t length) {
   return NULL;
 }
 
-// One colour channel: from background at coverage 0 to color at 255, rounded.
-static uint16_t prv_blend_channel(uint16_t color, uint16_t background, uint8_t coverage) {
-  return (color * coverage + background * (255 - coverage) + 127) / 255;
-}
-
-// RGB565: 5 bits of red, 6 of green, 5 of blue.
-static uint16_t prv_blend(uint16_t color, uint16_t background, uint8_t coverage) {
-  uint16_t r = prv_blend_channel(color >> 11, background >> 11, coverage);
-  uint16_t g = prv_blend_channel((color >> 5) & 0x3F, (background >> 5) & 0x3F, coverage);
-  uint16_t b = prv_blend_channel(color & 0x1F, background & 0x1F, coverage);
-  return (r << 11) | (g << 5) | b;
-}
-
 // A NULL glyph is an empty cell.
 static void prv_draw_glyph(FontRef font, const uint8_t *glyph, int16_t x, FontTextOptions options) {
   for (int i = 0; i < GLYPH_SIZE; i++) {
-    font->pixels[i] = prv_blend(options.color, options.background, glyph ? glyph[i] : 0);
+    font->pixels[i] = color_blend(options.color, options.background, glyph ? glyph[i] : 0);
   }
   font->display->draw16bitRGBBitmap(x, options.y, font->pixels, FONT_10X21_WIDTH, FONT_10X21_HEIGHT);
 }
