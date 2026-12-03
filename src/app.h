@@ -14,7 +14,8 @@ typedef struct {
   BaseRef base; // its display and context have to be set up already; not owned, must outlive the app
 } AppOptions;
 
-// What the device does, on top of the base: owns the screens and shows them, for now only a message.
+// What the device does, on top of the base: owns the screens and switches between them. Starts with the
+// main screen; its first block opens the message, and a tap on the message goes back.
 // Draws nothing on the display until app_draw.
 // Returns NULL without a base or if allocation fails. Owned by the base (base.h).
 AppRef app_init(AppOptions options);

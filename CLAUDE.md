@@ -14,7 +14,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 `tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
 
-`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only taps on the message are logged.
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only taps on blocks are logged.
 
 ## Display
 
@@ -24,13 +24,13 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it only shows the message screen.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the main screen, a list of blocks (`s_main_items` in `app.cpp`; only titles for now). The first block opens the message screen, and a tap on the message goes back.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
 ## Touch
 
-The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap`, the shown `Screen`'s `tap` and then `block_tap`, which calls the block's handler if the tap is in its frame or just outside it. A screen places its blocks with `block_set_origin` when it draws; the frame's size comes from the text. For now the app only logs a tap on the message.
+The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap`, the shown `Screen`'s `tap` and then `block_tap`, which calls the block's handler if the tap is in its frame or just outside it. A screen places its blocks with `block_set_origin` when it draws; the frame's size comes from the text. The app logs taps on blocks; on the main screen only the first one does something else too, see Screens.
 
 The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
 
@@ -73,6 +73,7 @@ src/base/rect.h                   Rect, a Point and a size
 src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
+src/screens/main_screen.cpp/.h    a screen with a list of blocks that can be tapped; owned by the app
 src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; owned by the app
 src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen
 src/<folder>/<name>.cpp/.h        one feature each
