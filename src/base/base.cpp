@@ -8,6 +8,7 @@
 
 struct Base {
   DisplayRef display; // s_display, not owned
+  FontRef font;
   AppRef app;
 };
 
@@ -37,6 +38,9 @@ BaseRef base_init(void) {
   base->display = prv_display_begin();
   GUARD_INIT(base->display, base_deinit, base);
 
+  base->font = font_init(FontOptions{.display = base->display});
+  GUARD_INIT(base->font, base_deinit, base);
+
   base->app = app_init(AppOptions{.base = base}); // last: it uses the rest
   GUARD_INIT(base->app, base_deinit, base);
 
@@ -57,10 +61,15 @@ DisplayRef base_get_display(BaseRef base) {
   return base ? base->display : NULL;
 }
 
+FontRef base_get_font(BaseRef base) {
+  return base ? base->font : NULL;
+}
+
 void base_deinit(BaseRef base) {
   if (!base) {
     return;
   }
   app_deinit(base->app);
+  font_deinit(base->font);
   free(base);
 }

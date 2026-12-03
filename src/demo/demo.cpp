@@ -1,18 +1,33 @@
 #include "demo.h"
 #include "../base/util.h"
 
-#define TEXT_SIZE 4    // 24 x 32 px a digit: the longest number (10 digits) just fits across the display
-#define TEXT_HEIGHT 32 // px
+#define TITLE_TEXT "Čau, Maija saule!"
+#define TITLE_GAP 10        // px between the title and the number
+#define TEXT_BUFFER_SIZE 11 // the longest number, 10 digits, and the end of the string
 
 struct Demo {
   DisplayRef display; // not owned
+  FontRef font;       // not owned
   uint32_t number;
+  bool has_drawn_title; // it never changes, so it's drawn only once
 };
 
+// Centred across the display.
+static void prv_draw_text(DemoRef demo, const char *text, int16_t y) {
+  font_draw_text(demo->font, text,
+                 FontTextOptions{
+                     .x = (int16_t)((demo->display->width() - font_get_text_width(demo->font, text)) / 2),
+                     .y = y,
+                     .color = RGB565_WHITE,
+                     .background = RGB565_BLACK,
+                 });
+}
+
 DemoRef demo_init(DemoOptions options) {
-  GUARD_OPTIONS(options.display, "Demo needs a display");
+  GUARD_OPTIONS(options.display && options.font, "Demo needs a display and a font");
   ALLOC_REF(DemoRef, demo);
   demo->display = options.display;
+  demo->font = options.font;
   return demo;
 }
 
@@ -23,16 +38,20 @@ void demo_update(DemoRef demo) {
   demo->number++;
 }
 
-// No is_dirty: the number changes on every update.
+// No is_dirty for the number: it changes on every update.
 void demo_draw(DemoRef demo) {
   if (!demo) {
     return;
   }
-  DisplayRef display = demo->display;
-  display->setTextSize(TEXT_SIZE);
-  display->setTextColor(RGB565_WHITE, RGB565_BLACK); // the background covers the previous number, without a flicker
-  display->setCursor(0, (display->height() - TEXT_HEIGHT) / 2);
-  display->print(demo->number);
+  int16_t height = font_get_height(demo->font);
+  int16_t number_y = (demo->display->height() - height) / 2;
+  if (!demo->has_drawn_title) {
+    prv_draw_text(demo, TITLE_TEXT, number_y - TITLE_GAP - height);
+    demo->has_drawn_title = true;
+  }
+  char text[TEXT_BUFFER_SIZE];
+  snprintf(text, sizeof(text), "%lu", (unsigned long)demo->number);
+  prv_draw_text(demo, text, number_y);
 }
 
 void demo_deinit(DemoRef demo) {
