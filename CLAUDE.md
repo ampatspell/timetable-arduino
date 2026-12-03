@@ -18,11 +18,19 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 ## Display
 
-The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the backlight. The app's colours are in `src/app.h`. The display is used in landscape, 280x240 (`DISPLAY_ROTATION` in `base.cpp`); take its size from `display->width()` and `height()`, not `LCD_WIDTH` and `LCD_HEIGHT`, which are the unrotated panel's. Modules that draw take it as a `DisplayRef` (`src/base/display.h`) in their options, not the base or the app, and don't set it up themselves. `base_get_display(base)` returns it to code that holds the base, like the app. Drawing goes straight to the panel: there's no buffer to flush.
+The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the backlight. The app's colours are in `src/app.h`. The display is used in landscape, 280x240 (`DISPLAY_ROTATION` in `base.cpp`); take its size from `display->width()` and `height()`, not `LCD_WIDTH` and `LCD_HEIGHT`, which are the unrotated panel's. `base_get_display(base)` returns it as a `DisplayRef` (`src/base/display.h`) to code that holds the base, like the app. Only the screens module draws on the panel; a screen draws on the `DisplayRef` it's given on each draw, which is a canvas.
+
+The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rated 62.5 MHz; if the picture is corrupted, use 40 MHz, the next slower one. Measured on the board, a full frame takes 26 ms at 80 MHz and 39 ms at 40 MHz. The library's DMA bus (`Arduino_ESP32SPIDMA`) is slower during a slide, 30 ms at 80 MHz.
+
+## Screens
+
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. For now it switches between two placeholders on a timer.
+
+Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
 ## Font
 
-Modules draw text with `font_draw_text` (`src/base/font.h`); they take the `FontRef` in their options, `base_get_font(base)` returns it. It blends the text's edges into the background colour it's given: it can't read what's on the display.
+Modules draw text with `font_draw_text` (`src/base/font.h`) on the `DisplayRef` in its options; they take the `FontRef` in their options, `base_get_font(base)` returns it. It blends the text's edges into the background colour it's given: it can't read what's on the display.
 
 `tools/font/font.py` renders the glyphs listed in `tools/font/glyphs.txt` in Ubuntu Mono Regular, 20 px, antialiased, to `tools/font/font-10x21.png`, and writes the same pixels to `src/base/generated/font_10x21.h`; don't edit either. To add a character, add it to `glyphs.txt` (line breaks and spaces there don't count) and run `./tools/font/font.py`. It needs `uv` and the font in `~/Library/Fonts`. `❤` isn't in Ubuntu Mono: it comes from macOS's Zapf Dingbats, scaled to fit the cell. The font size, baseline and weight (`GAMMA`) match the previous timetable project's font.
 
@@ -40,20 +48,22 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h                    what the device does: owns the features and runs them, for now the demo
+src/app.cpp/.h                    what the device does: owns the screens and switches between them
 src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the font, the icons and the app
 src/base/display.h                DisplayRef, the type of the library's display
+src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
 src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
 src/base/font.cpp/.h              draws antialiased text; owned by the base
 src/base/generated/font_10x21.h   the font's pixels and characters; generated, see Font
 src/base/icons.cpp/.h             draws antialiased icons; owned by the base
 src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
-src/demo/demo.cpp/.h              shows a sun, a greeting and a number that goes up on every update; owned by the app
+src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
+src/placeholder/placeholder.cpp/.h  two lines of text, for a screen that isn't there yet; owned by the app
 src/<folder>/<name>.cpp/.h        one feature each
 ```
 
-All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../demo/demo.h"`, `"../base/util.h"`).
+All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../ticker/ticker.h"`, `"../base/util.h"`).
 
 ### Header
 
@@ -115,14 +125,14 @@ void ticker_deinit(TickerRef ticker) {
 
 - Includes: own header first, then `util.h`, then library headers.
 - Allocate with `ALLOC_REF(<Name>Ref, name)` (util.h): declares `name`, `calloc`s the struct zeroed, and logs and returns NULL if there's no memory. Allocate the struct first, before creating anything it holds. Structs hold only plain data and pointers.
-- Validate options at the top of `_init` with `GUARD_OPTIONS(<what valid options look like>, fmt, ...)` (util.h; logs and returns NULL). When something created later in `_init` fails, clean up with the module's own `_deinit` and return NULL: `GUARD_INIT(app->demo, app_deinit, app)` (util.h). The struct is zeroed and every `_deinit` takes NULL, so it frees just what was created so far.
+- Validate options at the top of `_init` with `GUARD_OPTIONS(<what valid options look like>, fmt, ...)` (util.h; logs and returns NULL). When something created later in `_init` fails, clean up with the module's own `_deinit` and return NULL: `GUARD_INIT(app->ticker, app_deinit, app)` (util.h). The struct is zeroed and every `_deinit` takes NULL, so it frees just what was created so far.
 - Every public function is NULL-safe: `_deinit(NULL)` is a no-op, getters return 0/NULL, setters return.
 - Setters return early when the value is unchanged; state setters call their change handler only on a real change.
 - Call handlers only if non-NULL: `if (x->handler) x->handler(..., x->context);`
 - Static functions use `prv_`, file-level statics use `s_`.
 - Global hardware/services (display, touch, RTC) get one owning module. Modules keep no `static s_<name>` instance and don't refuse a second `_init`: its owner (`Base`, `App`, or the module it belongs to) creates it once and holds the only ref; say "create only one" in the header when a second would clash.
 - Arduino has no event loop: modules that need time get a `<name>_update(ref)`, which drives their handlers. `base_loop` calls `app_update` (state and input, no drawing) and `app_draw`; the app passes on to its features' `<name>_update` and `<name>_draw`.
-- `<name>_draw` runs on every loop, so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`.
+- `<name>_draw` runs on every loop (except a screen's, see Screens), so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`.
 - The sketch creates `Base`, which creates `App`, which creates the features. `Base` holds the hardware refs, `App` the features' refs; each converts between its modules in its handlers. Deinit in reverse order of init.
 
 ### Formatting

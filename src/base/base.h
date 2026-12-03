@@ -18,10 +18,10 @@ void base_loop(BaseRef base);
 // it. NULL for NULL.
 DisplayRef base_get_display(BaseRef base);
 
-// Draws text on the display. Owned by the base. NULL for NULL.
+// Draws text, on the display or a canvas. Owned by the base. NULL for NULL.
 FontRef base_get_font(BaseRef base);
 
-// Draws icons on the display. Owned by the base. NULL for NULL.
+// Draws icons, on the display or a canvas. Owned by the base. NULL for NULL.
 IconsRef base_get_icons(BaseRef base);
 
 void base_deinit(BaseRef base);

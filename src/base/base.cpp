@@ -4,8 +4,9 @@
 #include <pin_config.h> // LCD pins and size
 
 #define SERIAL_BAUD 115200
-#define DISPLAY_ROTATION 1    // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
-#define DISPLAY_ROW_OFFSET 20 // the panel's 280 rows start at row 20 of the controller's memory
+#define DISPLAY_SPI_HZ 80000000 // above the ST7789's rated 62.5 MHz; the next slower one is 40000000
+#define DISPLAY_ROTATION 1      // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
+#define DISPLAY_ROW_OFFSET 20   // the panel's 280 rows start at row 20 of the controller's memory
 
 struct Base {
   DisplayRef display; // s_display, not owned
@@ -23,7 +24,7 @@ static Arduino_ST7789 s_display(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS *
 
 static DisplayRef prv_display_begin(void) {
   DisplayRef display = &s_display;
-  GUARD_NOT_NULL(display->begin(), "Failed to start the display");
+  GUARD_NOT_NULL(display->begin(DISPLAY_SPI_HZ), "Failed to start the display");
   display->fillScreen(BACKGROUND_COLOR); // before the backlight, so what was in its memory doesn't show
   pinMode(LCD_BL, OUTPUT);
   digitalWrite(LCD_BL, HIGH);
@@ -40,10 +41,10 @@ BaseRef base_init(void) {
   base->display = prv_display_begin();
   GUARD_INIT(base->display, base_deinit, base);
 
-  base->font = font_init(FontOptions{.display = base->display});
+  base->font = font_init();
   GUARD_INIT(base->font, base_deinit, base);
 
-  base->icons = icons_init(IconsOptions{.display = base->display});
+  base->icons = icons_init();
   GUARD_INIT(base->icons, base_deinit, base);
 
   base->app = app_init(AppOptions{.base = base}); // last: it uses the rest

@@ -5,24 +5,21 @@
 typedef struct Font *FontRef; // opaque: struct is only defined in font.cpp
 
 typedef struct {
-  DisplayRef display; // already set up; not owned, must outlive the font
-} FontOptions;
-
-typedef struct {
+  DisplayRef display;  // what to draw on: the panel or a canvas (canvas.h)
   int16_t x;           // px, left edge of the first character
   int16_t y;           // px, top edge, not the baseline
   uint16_t color;      // RGB565
   uint16_t background; // RGB565; fills the characters' cells, and the text's smooth edges are blended into it
 } FontTextOptions;
 
-// Draws antialiased text in the 10x21 px monospace font (generated/font_10x21.h). Returns NULL without a display or if
-// allocation fails. Owned by the base (base.h).
-FontRef font_init(FontOptions options);
+// Draws antialiased text in the 10x21 px monospace font (generated/font_10x21.h). Returns NULL if allocation
+// fails. Owned by the base (base.h).
+FontRef font_init(void);
 
-// Draws UTF-8 text on one line, straight to the display: no wrapping, and what's outside the display is cut off. Each
-// character covers its whole cell, so it replaces what was there without clearing first; only the end of a longer old
-// text stays. A space is an empty cell; characters the font doesn't have are drawn as "?". Returns the x after the last
-// character, to go on from there. Draws nothing and returns options.x for a NULL font or text.
+// Draws UTF-8 text on one line, straight to options.display: no wrapping, and what's outside the display is cut off.
+// Each character covers its whole cell, so it replaces what was there without clearing first; only the end of a longer
+// old text stays. A space is an empty cell; characters the font doesn't have are drawn as "?". Returns the x after the
+// last character, to go on from there. Draws nothing and returns options.x for a NULL font, text or display.
 int16_t font_draw_text(FontRef font, const char *text, FontTextOptions options);
 
 // How wide font_draw_text draws it, in px. 0 for a NULL font or text.

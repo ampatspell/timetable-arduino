@@ -7,7 +7,6 @@
 #define UNKNOWN_CHARACTER "?"                             // drawn for the ones the font doesn't have
 
 struct Font {
-  DisplayRef display;          // not owned
   uint16_t pixels[GLYPH_SIZE]; // RGB565, the character being drawn
 };
 
@@ -41,18 +40,16 @@ static void prv_draw_glyph(FontRef font, const uint8_t *glyph, int16_t x, FontTe
   for (int i = 0; i < GLYPH_SIZE; i++) {
     font->pixels[i] = color_blend(options.color, options.background, glyph ? glyph[i] : 0);
   }
-  font->display->draw16bitRGBBitmap(x, options.y, font->pixels, FONT_10X21_WIDTH, FONT_10X21_HEIGHT);
+  options.display->draw16bitRGBBitmap(x, options.y, font->pixels, FONT_10X21_WIDTH, FONT_10X21_HEIGHT);
 }
 
-FontRef font_init(FontOptions options) {
-  GUARD_OPTIONS(options.display, "Font needs a display");
+FontRef font_init(void) {
   ALLOC_REF(FontRef, font);
-  font->display = options.display;
   return font;
 }
 
 int16_t font_draw_text(FontRef font, const char *text, FontTextOptions options) {
-  if (!font || !text) {
+  if (!font || !text || !options.display) {
     return options.x;
   }
   int16_t x = options.x;
