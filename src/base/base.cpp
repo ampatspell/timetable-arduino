@@ -22,7 +22,7 @@ static Arduino_ST7789 s_display(&s_bus, LCD_RST, 0 /* rotation */, true /* IPS *
 static DisplayRef prv_display_begin(void) {
   DisplayRef display = &s_display;
   GUARD_NOT_NULL(display->begin(), "Failed to start the display");
-  display->fillScreen(RGB565_BLACK); // before the backlight, so what was in its memory doesn't show
+  display->fillScreen(BACKGROUND_COLOR); // before the backlight, so what was in its memory doesn't show
   pinMode(LCD_BL, OUTPUT);
   digitalWrite(LCD_BL, HIGH);
   LOG_INFO("Display ready: %d x %d", display->width(), display->height());

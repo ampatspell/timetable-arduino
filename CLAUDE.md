@@ -18,7 +18,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 ## Display
 
-The base sets up the display, clears it and turns on the backlight. Modules that draw take it as a `DisplayRef` (`src/base/display.h`) in their options, not the base or the app, and don't set it up themselves. `base_get_display(base)` returns it to code that holds the base, like the app. Drawing goes straight to the panel: there's no buffer to flush.
+The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the backlight. The app's colours are in `src/app.h`. Modules that draw take it as a `DisplayRef` (`src/base/display.h`) in their options, not the base or the app, and don't set it up themselves. `base_get_display(base)` returns it to code that holds the base, like the app. Drawing goes straight to the panel: there's no buffer to flush.
 
 ## Font
 

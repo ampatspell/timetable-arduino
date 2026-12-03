@@ -1,4 +1,5 @@
 #include "demo.h"
+#include "../app.h" // colours
 #include "../base/util.h"
 
 #define TITLE_TEXT "Čau, Maija saule!"
@@ -18,8 +19,8 @@ static void prv_draw_text(DemoRef demo, const char *text, int16_t y) {
                  FontTextOptions{
                      .x = (int16_t)((demo->display->width() - font_get_text_width(demo->font, text)) / 2),
                      .y = y,
-                     .color = RGB565_WHITE,
-                     .background = RGB565_BLACK,
+                     .color = TEXT_COLOR,
+                     .background = BACKGROUND_COLOR,
                  });
 }
 

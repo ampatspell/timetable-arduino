@@ -13,7 +13,8 @@ BaseRef base_init(void);
 // Call from loop(). Updates and draws the app. No-op for NULL.
 void base_loop(BaseRef base);
 
-// The display, set up, cleared to black and ready to draw on before the app is created. Don't free it. NULL for NULL.
+// The display, set up, cleared to BACKGROUND_COLOR (app.h) and ready to draw on before the app is created. Don't free
+// it. NULL for NULL.
 DisplayRef base_get_display(BaseRef base);
 
 // Draws text on the display. Owned by the base. NULL for NULL.

@@ -6,11 +6,11 @@
 typedef struct Demo *DemoRef; // opaque: struct is only defined in demo.cpp
 
 typedef struct {
-  DisplayRef display; // already set up and cleared to black; not owned, must outlive the demo
+  DisplayRef display; // already set up and cleared to BACKGROUND_COLOR (app.h); not owned, must outlive the demo
   FontRef font;       // draws the text; not owned, must outlive the demo
 } DemoOptions;
 
-// Shows a greeting and below it a number that goes up by one on every update, both white. Draws nothing until
+// Shows a greeting and below it a number that goes up by one on every update, in the app's colours. Draws nothing until
 // demo_draw. Returns NULL without a display or font, or if allocation fails. Owned by the app (app.h).
 DemoRef demo_init(DemoOptions options);
 

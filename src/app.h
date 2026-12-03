@@ -2,6 +2,10 @@
 
 #include "base/base.h"
 
+// The app's colours. The base clears the display to the background; text is drawn on it.
+#define BACKGROUND_COLOR RGB565(230, 150, 222) // pink; Rgb565::new(28, 37, 27) in the previous app
+#define TEXT_COLOR RGB565(255, 255, 255)       // white
+
 typedef struct App *AppRef; // opaque: struct is only defined in app.cpp
 
 typedef struct {
