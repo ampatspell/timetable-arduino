@@ -1,33 +1,39 @@
 #pragma once
 
+#include "../base/context.h"
 #include "../base/display.h"
 #include "../base/point.h"
-#include "../block/block.h"
-
-#define MAIN_SCREEN_MAX_BLOCKS 5 // one-line blocks that fit on the display; with two lines, fewer do
 
 typedef struct MainScreen *MainScreenRef; // opaque: struct is only defined in main_screen.cpp
 
+// The message item was tapped.
+typedef void (*MainScreenMessageHandler)(void *context);
+
 typedef struct {
-  const BlockRef *blocks; // from top to bottom; array copied; blocks not owned, must outlive the screen
-  int block_count;        // 1 to MAIN_SCREEN_MAX_BLOCKS
+  ContextRef ctx;                           // for its items; not owned, must outlive the main screen
+  MainScreenMessageHandler message_handler; // may be NULL
+  void *context;                            // passed to the handler
 } MainScreenOptions;
 
-// A screen with a list of blocks (block.h) below each other: at the left margin, centred vertically together. It only
-// places, draws and taps them; what they show and what a tap does is up to the items that own them (src/items). It
-// doesn't scroll: if they're higher than the display, the list starts at the top and the rest is cut off. Returns NULL
-// without blocks, if one of them is NULL, with too many, or if allocation fails. Owned by the app (app.h), which passes
-// it to the screens module (screens.h).
+// The screen the app starts with: owns the items (src/items), from top to bottom the message, buses, weather and sun,
+// and a blocks screen (blocks_screen.h) that lays out their blocks. What an item shows and what a tap on it does is up
+// to the item; if a tap has to switch screens, the main screen calls a handler. Returns NULL without a context or if
+// allocation fails. Owned by the app (app.h), which passes it to the screens module (screens.h).
 MainScreenRef main_screen_init(MainScreenOptions options);
 
-// For Screen.update: returns whether any block has changed since it was last drawn. False for NULL.
+// Updates the items. Call on every loop, also while another screen is shown, and before screens_update, to draw what
+// they changed. No-op for NULL.
+void main_screen_update_items(MainScreenRef screen);
+
+// For Screen.update: returns whether any item's block has changed since it was last drawn. Doesn't update the items,
+// see main_screen_update_items. False for NULL.
 bool main_screen_update(MainScreenRef screen);
 
 // For Screen.draw: draws all of it, on a display that's cleared to BACKGROUND_COLOR (app.h). No-op for a NULL main
 // screen or display.
 void main_screen_draw(MainScreenRef screen, DisplayRef display);
 
-// For Screen.tap: passes the tap on to the block it's on, see block_tap. No-op for NULL.
+// For Screen.tap: passes the tap on to the item it's on, see block_tap. No-op for NULL.
 void main_screen_tap(MainScreenRef screen, Point point);
 
 void main_screen_deinit(MainScreenRef screen);

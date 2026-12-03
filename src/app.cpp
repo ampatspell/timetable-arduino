@@ -1,9 +1,5 @@
 #include "app.h"
 #include "base/util.h"
-#include "items/buses_item.h"
-#include "items/message_item.h"
-#include "items/sun_item.h"
-#include "items/weather_item.h"
 #include "screens/main_screen.h"
 #include "screens/message_screen.h"
 #include "screens/screens.h"
@@ -13,11 +9,7 @@
 
 struct App {
   BaseRef base; // not owned
-  MessageItemRef message_item;
-  BusesItemRef buses_item;
-  WeatherItemRef weather_item;
-  SunItemRef sun_item;
-  MainScreenRef main_screen; // shows the items' blocks
+  MainScreenRef main_screen;
   MessageScreenRef message_screen;
   ScreensRef screens;
 };
@@ -82,31 +74,10 @@ AppRef app_init(AppOptions options) {
 
   ContextRef ctx = base_get_context(app->base);
 
-  app->message_item = message_item_init(MessageItemOptions{
-      .ctx = ctx,
-      .handler = prv_handle_message_item_tap,
-      .context = app,
-  });
-  GUARD_INIT(app->message_item, app_deinit, app);
-
-  app->buses_item = buses_item_init(BusesItemOptions{.ctx = ctx});
-  GUARD_INIT(app->buses_item, app_deinit, app);
-
-  app->weather_item = weather_item_init(WeatherItemOptions{.ctx = ctx});
-  GUARD_INIT(app->weather_item, app_deinit, app);
-
-  app->sun_item = sun_item_init(SunItemOptions{.ctx = ctx});
-  GUARD_INIT(app->sun_item, app_deinit, app);
-
-  const BlockRef blocks[] = {
-      message_item_get_block(app->message_item),
-      buses_item_get_block(app->buses_item),
-      weather_item_get_block(app->weather_item),
-      sun_item_get_block(app->sun_item),
-  };
   app->main_screen = main_screen_init(MainScreenOptions{
-      .blocks = blocks,
-      .block_count = sizeof(blocks) / sizeof(blocks[0]),
+      .ctx = ctx,
+      .message_handler = prv_handle_message_item_tap,
+      .context = app,
   });
   GUARD_INIT(app->main_screen, app_deinit, app);
 
@@ -140,10 +111,8 @@ void app_update(AppRef app) {
   if (!app) {
     return;
   }
-  buses_item_update(app->buses_item);
-  weather_item_update(app->weather_item);
-  sun_item_update(app->sun_item);
-  screens_update(app->screens); // after the items, to draw what they changed
+  main_screen_update_items(app->main_screen); // also while another screen is shown
+  screens_update(app->screens);               // after the items, to draw what they changed
 }
 
 void app_draw(AppRef app) {
@@ -160,9 +129,5 @@ void app_deinit(AppRef app) {
   screens_deinit(app->screens);
   message_screen_deinit(app->message_screen);
   main_screen_deinit(app->main_screen);
-  sun_item_deinit(app->sun_item);
-  weather_item_deinit(app->weather_item);
-  buses_item_deinit(app->buses_item);
-  message_item_deinit(app->message_item);
   free(app);
 }

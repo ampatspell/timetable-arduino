@@ -1,76 +1,100 @@
 #include "main_screen.h"
-#include "../app.h" // margin
 #include "../base/util.h"
-
-#define BLOCK_GAP 16 // px between blocks; from 16 on, the areas where they take taps don't overlap (block_tap)
+#include "../items/buses_item.h"
+#include "../items/message_item.h"
+#include "../items/sun_item.h"
+#include "../items/weather_item.h"
+#include "blocks_screen.h"
 
 struct MainScreen {
-  BlockRef blocks[MAIN_SCREEN_MAX_BLOCKS]; // the first block_count are set; not owned
-  int block_count;
+  MessageItemRef message_item;
+  BusesItemRef buses_item;
+  WeatherItemRef weather_item;
+  SunItemRef sun_item;
+  BlocksScreenRef blocks_screen; // shows the items' blocks
+  MainScreenMessageHandler message_handler;
+  void *context;
 };
 
-// Of all blocks and the gaps between them.
-static int16_t prv_get_height(MainScreenRef screen) {
-  int16_t height = (screen->block_count - 1) * BLOCK_GAP;
-  for (int i = 0; i < screen->block_count; i++) {
-    height += block_get_frame(screen->blocks[i]).height;
+static void prv_handle_message_item_tap(void *context) {
+  MainScreenRef screen = (MainScreenRef)context;
+  if (screen->message_handler) {
+    screen->message_handler(screen->context);
   }
-  return height;
 }
 
 MainScreenRef main_screen_init(MainScreenOptions options) {
-  GUARD_OPTIONS(options.blocks && options.block_count > 0 && options.block_count <= MAIN_SCREEN_MAX_BLOCKS,
-                "Main screen needs 1 to %d blocks", MAIN_SCREEN_MAX_BLOCKS);
-  for (int i = 0; i < options.block_count; i++) {
-    GUARD_OPTIONS(options.blocks[i], "Main screen's block %d is NULL", i);
-  }
+  GUARD_OPTIONS(options.ctx, "Main screen needs a context");
   ALLOC_REF(MainScreenRef, screen);
-  screen->block_count = options.block_count;
-  for (int i = 0; i < options.block_count; i++) {
-    screen->blocks[i] = options.blocks[i];
-  }
+  screen->message_handler = options.message_handler;
+  screen->context = options.context;
+
+  screen->message_item = message_item_init(MessageItemOptions{
+      .ctx = options.ctx,
+      .handler = prv_handle_message_item_tap,
+      .context = screen,
+  });
+  GUARD_INIT(screen->message_item, main_screen_deinit, screen);
+
+  screen->buses_item = buses_item_init(BusesItemOptions{.ctx = options.ctx});
+  GUARD_INIT(screen->buses_item, main_screen_deinit, screen);
+
+  screen->weather_item = weather_item_init(WeatherItemOptions{.ctx = options.ctx});
+  GUARD_INIT(screen->weather_item, main_screen_deinit, screen);
+
+  screen->sun_item = sun_item_init(SunItemOptions{.ctx = options.ctx});
+  GUARD_INIT(screen->sun_item, main_screen_deinit, screen);
+
+  const BlockRef blocks[] = {
+      message_item_get_block(screen->message_item),
+      buses_item_get_block(screen->buses_item),
+      weather_item_get_block(screen->weather_item),
+      sun_item_get_block(screen->sun_item),
+  };
+  screen->blocks_screen = blocks_screen_init(BlocksScreenOptions{
+      .blocks = blocks,
+      .block_count = sizeof(blocks) / sizeof(blocks[0]),
+  });
+  GUARD_INIT(screen->blocks_screen, main_screen_deinit, screen);
+
   return screen;
 }
 
-bool main_screen_update(MainScreenRef screen) {
+void main_screen_update_items(MainScreenRef screen) {
   if (!screen) {
-    return false;
+    return;
   }
-  for (int i = 0; i < screen->block_count; i++) {
-    if (block_is_dirty(screen->blocks[i])) {
-      return true;
-    }
-  }
-  return false;
+  buses_item_update(screen->buses_item);
+  weather_item_update(screen->weather_item);
+  sun_item_update(screen->sun_item);
+}
+
+bool main_screen_update(MainScreenRef screen) {
+  return screen && blocks_screen_update(screen->blocks_screen);
 }
 
 void main_screen_draw(MainScreenRef screen, DisplayRef display) {
-  if (!screen || !display) {
+  if (!screen) {
     return;
   }
-  int16_t y = MAX((display->height() - prv_get_height(screen)) / 2, 0);
-  for (int i = 0; i < screen->block_count; i++) {
-    BlockRef block = screen->blocks[i];
-    block_set_origin(block, Point{.x = SCREEN_MARGIN, .y = y});
-    block_draw(block, display);
-    y += block_get_frame(block).height + BLOCK_GAP;
-  }
+  blocks_screen_draw(screen->blocks_screen, display);
 }
 
 void main_screen_tap(MainScreenRef screen, Point point) {
   if (!screen) {
     return;
   }
-  for (int i = 0; i < screen->block_count; i++) {
-    if (block_tap(screen->blocks[i], point)) {
-      return;
-    }
-  }
+  blocks_screen_tap(screen->blocks_screen, point);
 }
 
 void main_screen_deinit(MainScreenRef screen) {
   if (!screen) {
     return;
   }
+  blocks_screen_deinit(screen->blocks_screen);
+  sun_item_deinit(screen->sun_item);
+  weather_item_deinit(screen->weather_item);
+  buses_item_deinit(screen->buses_item);
+  message_item_deinit(screen->message_item);
   free(screen);
 }

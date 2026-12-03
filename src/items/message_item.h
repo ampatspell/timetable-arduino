@@ -14,8 +14,8 @@ typedef struct {
 } MessageItemOptions;
 
 // The main screen's item for the message: owns its block, a short greeting; a tap on it calls the handler, to open the
-// message. Returns NULL without a context or if allocation fails. Owned by the app (app.h), which
-// passes its block to the main screen (main_screen.h).
+// message. Returns NULL without a context or if allocation fails. Owned by the main
+// screen (main_screen.h).
 MessageItemRef message_item_init(MessageItemOptions options);
 
 // To show on a screen. Owned by the item. NULL for NULL.

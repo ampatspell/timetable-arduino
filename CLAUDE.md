@@ -24,9 +24,9 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the main screen, a list of blocks. The first block opens the message screen, and a tap on the message goes back.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the main screen, a list of items. The first item's block opens the message screen, and a tap on the message goes back.
 
-Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block, changes what it shows and handles its taps. If a tap has to switch screens, the item calls a handler of the app's. The app owns the items, calls their `_update` on every loop, also while another screen is shown, and passes their blocks to the main screen, which only lays them out. The buses, weather and sun items only have a title for now.
+Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block, changes what it shows and handles its taps. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out, draws them and passes on taps. If a tap has to switch screens, the item calls a handler of the main screen's, which calls one of the app's. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The buses, weather and sun items only have a title for now.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
@@ -60,7 +60,7 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h                    what the device does: owns the main screen's items and the screens, and switches between them
+src/app.cpp/.h                    what the device does: owns the screens and switches between them
 src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
@@ -75,9 +75,10 @@ src/base/rect.h                   Rect, a Point and a size
 src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
-src/screens/main_screen.cpp/.h    a screen with a list of the items' blocks; owned by the app
+src/screens/main_screen.cpp/.h    the first screen: owns the items and shows their blocks on a blocks screen; owned by the app
+src/screens/blocks_screen.cpp/.h  lays out a list of blocks on a screen; owned by the screen that uses it, the main screen
 src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; owned by the app
-src/items/<name>_item.cpp/.h      one item on the main screen, with its logic and block: message, buses, weather, sun; owned by the app
+src/items/<name>_item.cpp/.h      one item on the main screen, with its logic and block: message, buses, weather, sun; owned by the main screen
 src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen or an item
 src/<folder>/<name>.cpp/.h        one feature each
 ```
