@@ -1,7 +1,6 @@
 #include "canvas.h"
 #include "util.h"
 #include <esp_heap_caps.h>
-#include <new>
 
 // The library's canvas allocates its pixels wherever there's room, internal RAM first; this one only in PSRAM.
 // The library's destructor frees them.
@@ -16,6 +15,17 @@ public:
     }
     return _framebuffer != NULL;
   }
+
+  // Allocated like the other modules' structs: new returns NULL if there's no memory. Instead of
+  // new (std::nothrow), which VS Code shows as an error: it takes the ESP32 for a 64-bit chip, so its size_t isn't the
+  // headers'. That's also why the size's type is spelled out.
+  static void *operator new(decltype(sizeof(0)) size) noexcept {
+    return calloc(1, size);
+  }
+
+  static void operator delete(void *canvas) {
+    free(canvas);
+  }
 };
 
 struct Canvas {
@@ -25,7 +35,7 @@ struct Canvas {
 CanvasRef canvas_init(CanvasOptions options) {
   GUARD_OPTIONS(options.width > 0 && options.height > 0, "Canvas size must be > 0");
   ALLOC_REF(CanvasRef, canvas);
-  canvas->display = new (std::nothrow) PsramCanvas(options.width, options.height);
+  canvas->display = new PsramCanvas(options.width, options.height);
   if (!canvas->display || !canvas->display->begin()) {
     LOG_ERROR("Failed to allocate a %d x %d canvas, free PSRAM: %u", options.width, options.height,
               (unsigned)ESP.getFreePsram());
