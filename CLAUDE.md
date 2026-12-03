@@ -30,7 +30,7 @@ src/app.cpp/.h              what the device does: owns the features and runs the
 src/base/base.cpp/.h        the foundation: starts the serial log and the display, owns the app
 src/base/display.h          DisplayRef, the type of the library's display
 src/base/util.h             logging, guards, MIN/MAX/CLAMP
-src/demo/demo.cpp/.h        writes "Hello World!" at random places; owned by the app
+src/demo/demo.cpp/.h        shows a number that goes up on every update; owned by the app
 src/<folder>/<name>.cpp/.h  one feature each
 ```
 
