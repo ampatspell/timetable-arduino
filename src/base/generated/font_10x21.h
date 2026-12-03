@@ -7,6 +7,7 @@
 
 #define FONT_10X21_WIDTH 10 // px, every glyph
 #define FONT_10X21_HEIGHT 21 // px
+#define FONT_10X21_BASELINE 17 // px from the top of the cell
 #define FONT_10X21_COUNT 96 // glyphs
 
 // The character of each glyph, in order. UTF-8: some take more than one byte, so a byte offset isn't a glyph

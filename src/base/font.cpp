@@ -86,6 +86,10 @@ int16_t font_get_height(FontRef font) {
   return font ? FONT_10X21_HEIGHT : 0;
 }
 
+int16_t font_get_baseline(FontRef font) {
+  return font ? FONT_10X21_BASELINE : 0;
+}
+
 void font_deinit(FontRef font) {
   if (!font) {
     return;

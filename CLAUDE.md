@@ -18,7 +18,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 ## Display
 
-The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the backlight. The app's colours are in `src/app.h`. The display is used in landscape, 280x240 (`DISPLAY_ROTATION` in `base.cpp`); take its size from `display->width()` and `height()`, not `LCD_WIDTH` and `LCD_HEIGHT`, which are the unrotated panel's. `base_get_display(base)` returns it as a `DisplayRef` (`src/base/display.h`) to code that holds the base, like the app. Only the screens module draws on the panel; a screen draws on the `DisplayRef` it's given on each draw, which is a canvas.
+The base sets up the display, clears it to `BACKGROUND_COLOR` and turns on the backlight. The app's colours and the screens' left margin are in `src/app.h`. The display is used in landscape, 280x240 (`DISPLAY_ROTATION` in `base.cpp`); take its size from `display->width()` and `height()`, not `LCD_WIDTH` and `LCD_HEIGHT`, which are the unrotated panel's. `base_get_display(base)` returns it as a `DisplayRef` (`src/base/display.h`) to code that holds the base, like the app. Only the screens module draws on the panel; a screen draws on the `DisplayRef` it's given on each draw, which is a canvas.
 
 The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rated 62.5 MHz; if the picture is corrupted, use 40 MHz, the next slower one. Measured on the board, a full frame takes 26 ms at 80 MHz and 39 ms at 40 MHz. The library's DMA bus (`Arduino_ESP32SPIDMA`) is slower during a slide, 30 ms at 80 MHz.
 
@@ -59,8 +59,9 @@ src/base/icons.cpp/.h             draws antialiased icons; owned by the base
 src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
-src/screens/message_screen.cpp/.h  a screen with an icon and a message, which can be changed; owned by the app
-src/placeholder/placeholder.cpp/.h  two lines of text, for a screen that isn't there yet; owned by the app
+src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; owned by the app
+src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen
+src/placeholder/placeholder.cpp/.h  two blocks, for a screen that isn't there yet; owned by the app
 src/<folder>/<name>.cpp/.h        one feature each
 ```
 

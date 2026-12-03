@@ -28,4 +28,7 @@ int16_t font_get_text_width(FontRef font, const char *text);
 // The height of a line, in px. 0 for NULL.
 int16_t font_get_height(FontRef font);
 
+// From the top of a line to its baseline, which the letters stand on, in px. 0 for NULL.
+int16_t font_get_baseline(FontRef font);
+
 void font_deinit(FontRef font);

@@ -90,6 +90,7 @@ def write_header(glyphs, cells):
         "",
         f"#define FONT_10X21_WIDTH {WIDTH} // px, every glyph",
         f"#define FONT_10X21_HEIGHT {HEIGHT} // px",
+        f"#define FONT_10X21_BASELINE {BASELINE} // px from the top of the cell",
         f"#define FONT_10X21_COUNT {len(glyphs)} // glyphs",
         "",
         "// The character of each glyph, in order. UTF-8: some take more than one byte, so a byte offset isn't a glyph",

@@ -70,8 +70,7 @@ AppRef app_init(AppOptions options) {
 
   app->placeholder = placeholder_init(PlaceholderOptions{
       .font = base_get_font(app->base),
-      .title = "Second screen",
-      .text = "Timetable goes here",
+      .icons = base_get_icons(app->base),
   });
   GUARD_INIT(app->placeholder, app_deinit, app);
 

@@ -6,6 +6,8 @@
 #define BACKGROUND_COLOR RGB565(230, 150, 222) // pink; Rgb565::new(28, 37, 27) in the previous app
 #define TEXT_COLOR RGB565(255, 255, 255)       // white
 
+#define SCREEN_MARGIN 20 // px, left of what's on a screen, so that it lines up between screens
+
 typedef struct App *AppRef; // opaque: struct is only defined in app.cpp
 
 typedef struct {
