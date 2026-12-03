@@ -1,0 +1,113 @@
+# timetable
+
+Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 240x280 ST7789 LCD; [docs](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69)). Board: `esp32:esp32:waveshare_esp32_s3_touch_lcd_169`. Libraries: GFX Library for Arduino, and `board_config` for `pin_config.h` (LCD and touch pins).
+
+## Build
+
+`arduino-cli` isn't on PATH; use the one bundled with the Arduino IDE. Board, options and port are in `.vscode/arduino.yaml`:
+
+```bash
+"/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" compile \
+  --fqbn "esp32:esp32:waveshare_esp32_s3_touch_lcd_169:$(sed -n 's/^configuration: //p' .vscode/arduino.yaml)" \
+  --build-path build .
+```
+
+`tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
+
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. Nothing is logged after boot.
+
+## Display
+
+The base sets up the display, clears it and turns on the backlight. Modules that draw take it as a `DisplayRef` (`src/base/display.h`) in their options, not the base or the app, and don't set it up themselves. `base_get_display(base)` returns it to code that holds the base, like the app. Drawing goes straight to the panel: there's no buffer to flush.
+
+## Code style: modules with opaque types
+
+Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`), adapted to Arduino. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
+
+```
+timetable.ino               #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
+src/app.cpp/.h              what the device does: owns the features and runs them, for now the demo
+src/base/base.cpp/.h        the foundation: starts the serial log and the display, owns the app
+src/base/display.h          DisplayRef, the type of the library's display
+src/base/util.h             logging, guards, MIN/MAX/CLAMP
+src/demo/demo.cpp/.h        writes "Hello World!" at random places; owned by the app
+src/<folder>/<name>.cpp/.h  one feature each
+```
+
+All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../demo/demo.h"`, `"../base/util.h"`).
+
+### Header
+
+```cpp
+#pragma once
+
+#include <Arduino.h>
+
+typedef struct Ticker *TickerRef;   // opaque: struct is only defined in ticker.cpp
+
+typedef void (*TickerHandler)(uint32_t now, void *context);
+
+// What it wraps, when the handler runs, ownership and limits.
+TickerRef ticker_init(uint32_t interval_ms, TickerHandler handler, void *context);
+void ticker_deinit(TickerRef ticker);
+```
+
+- Handle type is `<Name>Ref`, a pointer to an incomplete `struct <Name>`. Callers never see fields.
+- Functions are `<name>_<verb>`: `_init`, `_deinit`, `_get_<x>`, `_set_<x>`.
+- Callbacks always carry a `void *context`, passed at init and handed back on every call.
+  - One callback: `typedef void (*<Name>Handler)(..., void *context);`
+  - Several: a struct of function pointers passed by value; any member may be NULL.
+- UI components take one options struct by value, each field commented (units, constraints).
+- Document non-obvious behaviour in the header comment: when handlers fire (and don't), what 0/NULL means.
+- End the `_init` comment with who owns it, e.g. `// Owned by the app (app.h).` (or who creates it and who it's handed to).
+- No classes, no `new`/`delete`, no exceptions, no STL in module APIs.
+
+### Implementation
+
+```cpp
+#include "ticker.h"
+#include "../base/util.h"
+
+struct Ticker {
+  uint32_t interval_ms;
+  uint32_t last_ms;
+  TickerHandler handler;
+  void *context;
+};
+
+static void prv_fire(TickerRef ticker) { ... }   // private: prv_ prefix
+
+TickerRef ticker_init(uint32_t interval_ms, TickerHandler handler, void *context) {
+  GUARD_OPTIONS(interval_ms > 0, "Ticker interval must be > 0");
+  ALLOC_REF(TickerRef, ticker);
+  ticker->interval_ms = interval_ms;
+  ticker->handler = handler;
+  ticker->context = context;
+  return ticker;
+}
+
+void ticker_deinit(TickerRef ticker) {
+  if (!ticker) {
+    return;
+  }
+  free(ticker);
+}
+```
+
+- Includes: own header first, then `util.h`, then library headers.
+- Allocate with `ALLOC_REF(<Name>Ref, name)` (util.h): declares `name`, `calloc`s the struct zeroed, and logs and returns NULL if there's no memory. Allocate the struct first, before creating anything it holds. Structs hold only plain data and pointers.
+- Validate options at the top of `_init` with `GUARD_OPTIONS(<what valid options look like>, fmt, ...)` (util.h; logs and returns NULL). When something created later in `_init` fails, clean up with the module's own `_deinit` and return NULL: `GUARD_INIT(app->demo, app_deinit, app)` (util.h). The struct is zeroed and every `_deinit` takes NULL, so it frees just what was created so far.
+- Every public function is NULL-safe: `_deinit(NULL)` is a no-op, getters return 0/NULL, setters return.
+- Setters return early when the value is unchanged; state setters call their change handler only on a real change.
+- Call handlers only if non-NULL: `if (x->handler) x->handler(..., x->context);`
+- Static functions use `prv_`, file-level statics use `s_`.
+- Global hardware/services (display, touch, RTC) get one owning module. Modules keep no `static s_<name>` instance and don't refuse a second `_init`: its owner (`Base`, `App`, or the module it belongs to) creates it once and holds the only ref; say "create only one" in the header when a second would clash.
+- Arduino has no event loop: modules that need time get a `<name>_update(ref)`, which drives their handlers. `base_loop` calls `app_update` (state and input, no drawing) and `app_draw`; the app passes on to its features' `<name>_update` and `<name>_draw`.
+- `<name>_draw` runs on every loop, so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`.
+- The sketch creates `Base`, which creates `App`, which creates the features. `Base` holds the hardware refs, `App` the features' refs; each converts between its modules in its handlers. Deinit in reverse order of init.
+
+### Formatting
+
+Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `timetable.ino` and everything in `src/`.
+
+`.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 120`, `AllowShortFunctionsOnASingleLine: None`.
