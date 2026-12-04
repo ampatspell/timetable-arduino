@@ -2,16 +2,18 @@
 
 #include "context.h"
 #include "display.h"
+#include "wifi.h"
 
 typedef struct Base *BaseRef; // opaque: struct is only defined in base.cpp
 
-// The foundation: sets up the serial log and the display, owns the context (font and icons), the touch controller and
-// the app, and passes taps on to the app. Create only one; returns NULL if the display doesn't start or allocation
-// fails. If the touch controller doesn't start, it goes on without taps. Owned by the sketch (timetable.ino): setup()
-// creates it, and it lives as long as the board runs.
+// The foundation: sets up the serial log and the display, owns the context (font and icons), the touch controller,
+// the Wi-Fi connection and the app, and passes taps on to the app. Create only one; returns NULL if the display doesn't
+// start or allocation fails. If the touch controller or Wi-Fi doesn't start, it goes on without it. Doesn't wait for
+// Wi-Fi to connect. Owned by the sketch (timetable.ino): setup() creates it, and it lives as long as the board runs.
 BaseRef base_init(void);
 
-// Call from loop(). Reads the touch controller, then updates and draws the app. No-op for NULL.
+// Call from loop(). Reads the touch controller, checks the Wi-Fi connection, then updates and draws the app. No-op for
+// NULL.
 void base_loop(BaseRef base);
 
 // The display, set up, cleared to BACKGROUND_COLOR (app.h) and ready to draw on before the app is created. Don't free
@@ -20,5 +22,9 @@ DisplayRef base_get_display(BaseRef base);
 
 // The font and the icons, for modules that draw. Owned by the base. NULL for NULL.
 ContextRef base_get_context(BaseRef base);
+
+// The Wi-Fi connection, for modules that use the network. Owned by the base. NULL for NULL, and if Wi-Fi didn't start
+// or there's no network in wifi_credentials.h; wifi_is_connected takes that too.
+WifiRef base_get_wifi(BaseRef base);
 
 void base_deinit(BaseRef base);

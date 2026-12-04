@@ -15,8 +15,9 @@ typedef struct {
 } AppOptions;
 
 // What the device does, on top of the base: owns the screens and switches between them. Starts with the
-// message screen; a tap anywhere on it slides to the main screen, where taps do nothing. Draws nothing on the display
-// until app_draw. Returns NULL without a base or if allocation fails. Owned by the base (base.h).
+// message screen, which shows the state of the Wi-Fi connection; a tap anywhere on it slides to the main screen, also
+// without a connection. Taps on the main screen do nothing. Draws nothing on the display until app_draw. Returns NULL
+// without a base or if allocation fails. Owned by the base (base.h).
 AppRef app_init(AppOptions options);
 
 // A tap at a point on the display. Called by the base, before app_update. No-op for NULL.

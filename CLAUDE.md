@@ -14,7 +14,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 `tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
 
-`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot nothing is logged.
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only the Wi-Fi connection is logged.
 
 ## Display
 
@@ -24,7 +24,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`); a tap anywhere on it slides to the main screen, a list of items. Nothing goes back to the message screen.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the state of the Wi-Fi connection (the app sets its text on every loop); a tap anywhere on it slides to the main screen, a list of items. Nothing goes back to the message screen.
 
 Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The time, weather, UV index, sunrise, sunset and tram items only have a title for now. Seven one-line blocks fill the display: a second line in any of them doesn't fit.
 
@@ -35,6 +35,14 @@ Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to 
 The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap` and the shown `Screen`'s `tap`, if it has one. Only the message screen has one, in the app: it shows the main screen. Blocks don't take taps.
 
 The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
+
+## Wi-Fi
+
+The Wi-Fi module (`src/base/wifi.h`) connects in the background, after boot, and again when the connection is lost; `wifi_is_connected(base_get_wifi(base))` tells whether the network can be used. Only the app's message screen uses it, to show the state: connecting, connected, or no Wi-Fi when `base_get_wifi` is NULL.
+
+The network's name and password are in `src/base/wifi_credentials.h`, which git ignores; the sketch doesn't compile without it. In a new checkout, copy `wifi_credentials.example.h` to it. With an empty `WIFI_SSID` the device runs without Wi-Fi. Never commit the credentials or put them in another file.
+
+`wifi.h` is the module and `WiFi.h` the library, and macOS file names ignore case: include the library as `<WiFi.h>`, with angle brackets, and the module as `"wifi.h"`.
 
 ## Context
 
@@ -61,7 +69,7 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h                    what the device does: owns the screens and switches between them
-src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch and the app
+src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch, the Wi-Fi and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
 src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
@@ -74,6 +82,8 @@ src/base/point.h                  Point, a position; use it instead of separate 
 src/base/rect.h                   Rect, a Point and a size
 src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
+src/base/wifi.cpp/.h              keeps the Wi-Fi connected; owned by the base
+src/base/wifi_credentials.h       the network's name and password; not in git, see Wi-Fi
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
 src/screens/main_screen.cpp/.h    the list of items: owns the items and shows their blocks on a blocks screen; owned by the app
 src/screens/blocks_screen.cpp/.h  lays out a list of blocks on a screen; owned by the screen that uses it, the main screen

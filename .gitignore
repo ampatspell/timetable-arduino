@@ -2,3 +2,4 @@
 /build
 /.vscode/c_cpp_properties.json
 /.vscode/.arduino-includes
+/src/base/wifi_credentials.h

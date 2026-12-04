@@ -2,7 +2,8 @@
 #include "../app.h"
 #include "touch.h"
 #include "util.h"
-#include <pin_config.h> // LCD pins and size
+#include "wifi_credentials.h" // not in git: copy wifi_credentials.example.h
+#include <pin_config.h>       // LCD pins and size
 
 #define SERIAL_BAUD 115200
 #define DISPLAY_SPI_HZ 80000000 // above the ST7789's rated 62.5 MHz; the next slower one is 40000000
@@ -13,6 +14,7 @@ struct Base {
   DisplayRef display; // s_display, not owned
   ContextRef ctx;
   TouchRef touch; // NULL if it didn't start
+  WifiRef wifi;   // NULL if it didn't start or there's no network in wifi_credentials.h
   AppRef app;
 };
 
@@ -56,6 +58,9 @@ BaseRef base_init(void) {
       .context = base,
   });
 
+  // Not guarded either. It connects later, in base_loop.
+  base->wifi = wifi_init(WifiOptions{.ssid = WIFI_SSID, .password = WIFI_PASSWORD});
+
   base->app = app_init(AppOptions{.base = base}); // last: it uses the rest
   GUARD_INIT(base->app, base_deinit, base);
 
@@ -68,6 +73,7 @@ void base_loop(BaseRef base) {
     return;
   }
   touch_update(base->touch);
+  wifi_update(base->wifi);
   app_update(base->app);
   app_draw(base->app);
   delay(5); // let the CPU idle between updates
@@ -81,11 +87,16 @@ ContextRef base_get_context(BaseRef base) {
   return base ? base->ctx : NULL;
 }
 
+WifiRef base_get_wifi(BaseRef base) {
+  return base ? base->wifi : NULL;
+}
+
 void base_deinit(BaseRef base) {
   if (!base) {
     return;
   }
   app_deinit(base->app);
+  wifi_deinit(base->wifi);
   touch_deinit(base->touch);
   context_deinit(base->ctx);
   free(base);

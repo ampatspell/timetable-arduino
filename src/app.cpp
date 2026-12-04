@@ -14,6 +14,15 @@ struct App {
   ScreensRef screens;
 };
 
+// What the message screen says about the Wi-Fi connection.
+static const char *prv_get_wifi_text(AppRef app) {
+  WifiRef wifi = base_get_wifi(app->base);
+  if (!wifi) {
+    return "No Wi-Fi";
+  }
+  return wifi_is_connected(wifi) ? "Wi-Fi connected" : "Connecting to Wi-Fi…";
+}
+
 static bool prv_main_screen_update(void *context) {
   return main_screen_update((MainScreenRef)context);
 }
@@ -66,7 +75,7 @@ AppRef app_init(AppOptions options) {
   app->message_screen = message_screen_init(MessageScreenOptions{
       .ctx = ctx,
       .icon = ICON_ID_CLOCK,
-      .text = "Loading…",
+      .text = prv_get_wifi_text(app),
   });
   GUARD_INIT(app->message_screen, app_deinit, app);
 
@@ -91,8 +100,9 @@ void app_update(AppRef app) {
   if (!app) {
     return;
   }
+  message_screen_set_text(app->message_screen, prv_get_wifi_text(app));
   main_screen_update_items(app->main_screen); // also while another screen is shown
-  screens_update(app->screens);               // after the items, to draw what they changed
+  screens_update(app->screens);               // after the message and the items, to draw what changed
 }
 
 void app_draw(AppRef app) {
