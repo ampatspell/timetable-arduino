@@ -15,12 +15,17 @@ typedef struct {
 // too short) or if allocation fails. Owned by the base (base.h).
 WifiRef wifi_init(WifiOptions options);
 
-// Call on every loop: notices and logs when it's connected and when the connection is lost, and tries again. No-op for
+// Call on every loop: notices and logs when it's connected, when that fails and when the connection is lost, and tries
+// again. No-op for
 // NULL.
 void wifi_update(WifiRef wifi);
 
 // Whether it's connected and has an address, as of the last wifi_update. False for NULL.
 bool wifi_is_connected(WifiRef wifi);
+
+// Whether it isn't connected and the last attempt failed, or the connection was lost, as of the last wifi_update. Stays
+// true while it tries again, until it's connected. False for NULL.
+bool wifi_has_failed(WifiRef wifi);
 
 // Disconnects and turns the radio off.
 void wifi_deinit(WifiRef wifi);

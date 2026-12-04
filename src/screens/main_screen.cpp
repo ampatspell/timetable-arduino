@@ -121,6 +121,14 @@ void main_screen_update_items(MainScreenRef screen) {
   tram_item_update(screen->tram_item);
 }
 
+bool main_screen_is_up_to_date(MainScreenRef screen) {
+  return screen && api_is_up_to_date(screen->api);
+}
+
+bool main_screen_has_failed(MainScreenRef screen) {
+  return screen && api_has_failed(screen->api);
+}
+
 bool main_screen_update(MainScreenRef screen) {
   return screen && blocks_screen_update(screen->blocks_screen);
 }

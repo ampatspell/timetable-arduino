@@ -28,36 +28,38 @@ struct Api {
 };
 
 // Hours, minutes and seconds, each on a line.
-static void prv_handle_time(const char *body, void *context) {
+static bool prv_handle_time(const char *body, void *context) {
   ApiRef api = (ApiRef)context;
   int hours, minutes, seconds;
   if (sscanf(body, "%d %d %d", &hours, &minutes, &seconds) != 3 || hours < 0 || hours > 23 || minutes < 0 ||
       minutes > 59 || seconds < 0 || seconds > 59) {
     LOG_ERROR("Unexpected time: %s", body);
-    return;
+    return false;
   }
   if (api->handlers.time) {
     api->handlers.time(hours, minutes, seconds, api->context);
   }
+  return true;
 }
 
 // The icon's name on the first line, then the text.
-static void prv_handle_message(const char *body, void *context) {
+static bool prv_handle_message(const char *body, void *context) {
   ApiRef api = (ApiRef)context;
   const char *end = strchr(body, '\n');
   if (!end || end - body >= ICON_BUFFER_SIZE) {
     LOG_ERROR("Unexpected message: %s", body);
-    return;
+    return false;
   }
   char icon[ICON_BUFFER_SIZE];
   strlcpy(icon, body, end - body + 1);
   if (api->handlers.message) {
     api->handlers.message(icon, end + 1, api->context);
   }
+  return true;
 }
 
 // ApiWeather's members, each on a line, in the same order.
-static void prv_handle_weather(const char *body, void *context) {
+static bool prv_handle_weather(const char *body, void *context) {
   ApiRef api = (ApiRef)context;
   char text[WEATHER_BUFFER_SIZE];
   strlcpy(text, body, sizeof(text));
@@ -72,18 +74,20 @@ static void prv_handle_weather(const char *body, void *context) {
   };
   if (!weather.sunset) {
     LOG_ERROR("Unexpected weather: %s", body);
-    return;
+    return false;
   }
   if (api->handlers.weather) {
     api->handlers.weather(weather, api->context);
   }
+  return true;
 }
 
-static void prv_handle_tram(const char *body, void *context) {
+static bool prv_handle_tram(const char *body, void *context) {
   ApiRef api = (ApiRef)context;
   if (api->handlers.tram) {
     api->handlers.tram(body, api->context);
   }
+  return true;
 }
 
 static PollerRef prv_create_poller(ApiRef api, ApiOptions options, const char *url, uint32_t interval_ms,
@@ -127,6 +131,16 @@ void api_update(ApiRef api) {
   poller_update(api->message_poller);
   poller_update(api->weather_poller);
   poller_update(api->tram_poller);
+}
+
+bool api_is_up_to_date(ApiRef api) {
+  return api && poller_is_up_to_date(api->time_poller) && poller_is_up_to_date(api->message_poller) &&
+         poller_is_up_to_date(api->weather_poller) && poller_is_up_to_date(api->tram_poller);
+}
+
+bool api_has_failed(ApiRef api) {
+  return api && (poller_has_failed(api->time_poller) || poller_has_failed(api->message_poller) ||
+                 poller_has_failed(api->weather_poller) || poller_has_failed(api->tram_poller));
 }
 
 void api_deinit(ApiRef api) {

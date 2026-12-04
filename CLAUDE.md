@@ -24,7 +24,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the state of the Wi-Fi connection (the app sets its text on every loop); a tap anywhere on it slides to the main screen, a list of items. Nothing goes back to the message screen.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the status: connecting to Wi-Fi or requesting data, that either failed (it keeps trying), or no Wi-Fi when `base_get_wifi` is NULL (the app sets its text on every loop). The app slides to the main screen, a list of items, once every endpoint's data is up to date (`main_screen_is_up_to_date`). It goes back to the message screen when the data hasn't been up to date for 10 minutes (`OUTDATED_MS` in `app.cpp`): a request to any endpoint keeps failing, or is due and there's no Wi-Fi.
 
 Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The items show "…" until the API has data for them, see Requests. The seven blocks fill the display with two lines each in the message, weather and tram: one more line doesn't fit.
 
@@ -32,13 +32,13 @@ Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to 
 
 ## Touch
 
-The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap` and the shown `Screen`'s `tap`, if it has one. Only the message screen has one, in the app: it shows the main screen. Blocks don't take taps.
+The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap` and the shown `Screen`'s `tap`, if it has one. No screen has one for now. Blocks don't take taps.
 
 The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
 
 ## Wi-Fi
 
-The Wi-Fi module (`src/base/wifi.h`) connects in the background, after boot, and again when the connection is lost; `wifi_is_connected(base_get_wifi(base))` tells whether the network can be used. The pollers wait for it, see Requests, and the app's message screen shows the state: connecting, connected, or no Wi-Fi when `base_get_wifi` is NULL.
+The Wi-Fi module (`src/base/wifi.h`) connects in the background, after boot, and again when the connection is lost; `wifi_is_connected(base_get_wifi(base))` tells whether the network can be used. The pollers wait for it, see Requests, and the app's message screen shows the status, see Screens.
 
 The network's name and password are in `src/base/wifi_credentials.h`, which git ignores; the sketch doesn't compile without it. In a new checkout, copy `wifi_credentials.example.h` to it. With an empty `WIFI_SSID` the device runs without Wi-Fi. Never commit the credentials or put them in another file.
 
@@ -55,7 +55,7 @@ The API module (`src/api/api.h`) requests the timetable server's endpoints; thei
 | `/weather` | 10 minutes | icon, temperature, description, UV index, sunrise, sunset | weather, UV index, sunrise, sunset |
 | `/timetable` | 5 minutes | a departure on each; none is an empty body | tram |
 
-Each endpoint has a poller (`src/api/poller.h`), which waits for Wi-Fi and tries again a minute after a failure. The HTTP module (`src/base/http.h`) makes one request at a time on its own task, so the loop and the slides don't wait for the network; handlers run on the loop, from `http_update`. Between requests the time item counts with `millis()`.
+Each endpoint has a poller (`src/api/poller.h`), which waits for Wi-Fi and tries again a minute after a failure, also when the response isn't as expected. The HTTP module (`src/base/http.h`) makes one request at a time on its own task, so the loop and the slides don't wait for the network; handlers run on the loop, from `http_update`. Between requests the time item counts with `millis()`.
 
 The server names icons like `cloud-snow`, which is `ICON_ID_CLOUD_SNOW` (`icons_get_id`); a name that isn't in `tools/icons` is logged and shown without an icon.
 

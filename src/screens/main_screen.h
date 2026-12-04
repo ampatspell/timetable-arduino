@@ -24,6 +24,13 @@ MainScreenRef main_screen_init(MainScreenOptions options);
 // draw what they changed. No-op for NULL.
 void main_screen_update_items(MainScreenRef screen);
 
+// Whether every item has its latest data, see api_is_up_to_date (api.h): it's also false for a moment during every
+// request. False for NULL.
+bool main_screen_is_up_to_date(MainScreenRef screen);
+
+// Whether requesting data for any item failed the last time, see api_has_failed (api.h). False for NULL.
+bool main_screen_has_failed(MainScreenRef screen);
+
 // For Screen.update: returns whether any item's block has changed since it was last drawn. Doesn't update the items,
 // see main_screen_update_items. False for NULL.
 bool main_screen_update(MainScreenRef screen);

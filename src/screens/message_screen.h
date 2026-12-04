@@ -13,7 +13,7 @@ typedef struct {
 
 // A screen with a single block (block.h), an icon and a message of one or two lines: at the left margin, centred
 // vertically. The screen the app starts with. Returns NULL without a context, or if allocation fails. Owned by
-// the app (app.h), which passes it to the screens module (screens.h) and handles its taps.
+// the app (app.h), which passes it to the screens module (screens.h).
 MessageScreenRef message_screen_init(MessageScreenOptions options);
 
 // Changes the message, see block_set_text: one or two lines, separated by "\n" and not wrapped; 22 characters fit on

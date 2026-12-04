@@ -34,11 +34,18 @@ typedef struct {
 
 // The timetable server: requests the time once a day, the message every 6 hours, the weather every 10 minutes and the
 // tram's departures every 5 minutes, all of them first when Wi-Fi connects (see poller.h for failures). What to ask
-// for, like the place and the tram stop, is in api.cpp. A response that isn't as expected is logged and left out.
-// Returns NULL without http or if allocation fails. Owned by the main screen (main_screen.h).
+// for, like the place and the tram stop, is in api.cpp. A response that isn't as expected is logged and counts as
+// failed. Returns NULL without http or if allocation fails. Owned by the main screen (main_screen.h).
 ApiRef api_init(ApiOptions options);
 
 // Call on every loop. The handlers don't run from here but from http_update. No-op for NULL.
 void api_update(ApiRef api);
+
+// Whether every endpoint's last request succeeded and none is due, see poller_is_up_to_date (poller.h): it's also false
+// for a moment during every request. False for NULL.
+bool api_is_up_to_date(ApiRef api);
+
+// Whether the last request to any endpoint failed. Stays true while it tries again, until it succeeds. False for NULL.
+bool api_has_failed(ApiRef api);
 
 void api_deinit(ApiRef api);
