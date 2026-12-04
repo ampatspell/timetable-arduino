@@ -1,4 +1,5 @@
 #include "main_screen.h"
+#include "../api/api.h"
 #include "../base/util.h"
 #include "../items/message_item.h"
 #include "../items/sunrise_item.h"
@@ -10,6 +11,7 @@
 #include "blocks_screen.h"
 
 struct MainScreen {
+  IconsRef icons; // not owned
   MessageItemRef message_item;
   TimeItemRef time_item;
   WeatherItemRef weather_item;
@@ -18,11 +20,43 @@ struct MainScreen {
   SunsetItemRef sunset_item;
   TramItemRef tram_item;
   BlocksScreenRef blocks_screen; // shows the items' blocks
+  ApiRef api;
 };
+
+static IconId prv_get_icon(MainScreenRef screen, const char *name) {
+  IconId icon = icons_get_id(screen->icons, name);
+  if (icon == ICON_ID_COUNT) {
+    LOG_ERROR("There's no icon %s", name); // goes on without one
+  }
+  return icon;
+}
+
+static void prv_handle_time(int hours, int minutes, int seconds, void *context) {
+  time_item_set_time(((MainScreenRef)context)->time_item, hours, minutes, seconds);
+}
+
+static void prv_handle_message(const char *icon, const char *text, void *context) {
+  MainScreenRef screen = (MainScreenRef)context;
+  message_item_set_message(screen->message_item, prv_get_icon(screen, icon), text);
+}
+
+static void prv_handle_weather(ApiWeather weather, void *context) {
+  MainScreenRef screen = (MainScreenRef)context;
+  weather_item_set_weather(screen->weather_item, prv_get_icon(screen, weather.icon), weather.temperature,
+                           weather.description);
+  uv_index_item_set_text(screen->uv_index_item, weather.uv_index);
+  sunrise_item_set_text(screen->sunrise_item, weather.sunrise);
+  sunset_item_set_text(screen->sunset_item, weather.sunset);
+}
+
+static void prv_handle_tram(const char *departures, void *context) {
+  tram_item_set_departures(((MainScreenRef)context)->tram_item, departures);
+}
 
 MainScreenRef main_screen_init(MainScreenOptions options) {
   GUARD_OPTIONS(options.ctx, "Main screen needs a context");
   ALLOC_REF(MainScreenRef, screen);
+  screen->icons = context_get_icons(options.ctx);
 
   screen->message_item = message_item_init(MessageItemOptions{.ctx = options.ctx});
   GUARD_INIT(screen->message_item, main_screen_deinit, screen);
@@ -57,6 +91,20 @@ MainScreenRef main_screen_init(MainScreenOptions options) {
   });
   GUARD_INIT(screen->blocks_screen, main_screen_deinit, screen);
 
+  screen->api = api_init(ApiOptions{
+      .http = options.http,
+      .wifi = options.wifi,
+      .handlers =
+          {
+              .time = prv_handle_time,
+              .message = prv_handle_message,
+              .weather = prv_handle_weather,
+              .tram = prv_handle_tram,
+          },
+      .context = screen,
+  });
+  GUARD_INIT(screen->api, main_screen_deinit, screen);
+
   return screen;
 }
 
@@ -64,6 +112,7 @@ void main_screen_update_items(MainScreenRef screen) {
   if (!screen) {
     return;
   }
+  api_update(screen->api);
   time_item_update(screen->time_item);
   weather_item_update(screen->weather_item);
   uv_index_item_update(screen->uv_index_item);
@@ -87,6 +136,7 @@ void main_screen_deinit(MainScreenRef screen) {
   if (!screen) {
     return;
   }
+  api_deinit(screen->api);
   blocks_screen_deinit(screen->blocks_screen);
   tram_item_deinit(screen->tram_item);
   sunset_item_deinit(screen->sunset_item);

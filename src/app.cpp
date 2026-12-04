@@ -69,7 +69,11 @@ AppRef app_init(AppOptions options) {
 
   ContextRef ctx = base_get_context(app->base);
 
-  app->main_screen = main_screen_init(MainScreenOptions{.ctx = ctx});
+  app->main_screen = main_screen_init(MainScreenOptions{
+      .ctx = ctx,
+      .http = base_get_http(app->base),
+      .wifi = base_get_wifi(app->base),
+  });
   GUARD_INIT(app->main_screen, app_deinit, app);
 
   app->message_screen = message_screen_init(MessageScreenOptions{

@@ -8,9 +8,12 @@ typedef struct {
   ContextRef ctx; // for its block; not owned, must outlive the item
 } SunsetItemOptions;
 
-// The main screen's item for the sunset: owns its block and decides what it shows. For now it only has a title. Returns
+// The main screen's item for the sunset: owns its block and decides what it shows. Shows "…" until it's set. Returns
 // NULL without a context or if allocation fails. Owned by the main screen (main_screen.h).
 SunsetItemRef sunset_item_init(SunsetItemOptions options);
+
+// The time of the sunset, as it's shown. NULL is empty. No-op for a NULL item.
+void sunset_item_set_text(SunsetItemRef item, const char *text);
 
 // To show on a screen. Owned by the item. NULL for NULL.
 BlockRef sunset_item_get_block(SunsetItemRef item);

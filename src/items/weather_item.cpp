@@ -12,11 +12,21 @@ WeatherItemRef weather_item_init(WeatherItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_CLOUD_SNOW,
-      .text = "+4.0°\nSkaidrs",
+      .text = "…",
   });
   GUARD_INIT(item->block, weather_item_deinit, item);
 
   return item;
+}
+
+void weather_item_set_weather(WeatherItemRef item, IconId icon, const char *temperature, const char *description) {
+  if (!item) {
+    return;
+  }
+  char text[128];
+  snprintf(text, sizeof(text), "%s\n%s", temperature ? temperature : "", description ? description : "");
+  block_set_icon(item->block, icon);
+  block_set_text(item->block, text);
 }
 
 BlockRef weather_item_get_block(WeatherItemRef item) {

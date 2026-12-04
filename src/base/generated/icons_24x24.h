@@ -20,6 +20,17 @@ typedef enum {
   ICON_ID_COUNT, // not an icon
 } IconId;
 
+// The icons' names, by id: ICON_ID_BUS_STOP is bus-stop.
+inline const char *const icons_24x24_names[ICON_ID_COUNT] = {
+  "bus-stop",
+  "cat",
+  "clock",
+  "cloud-snow",
+  "sun",
+  "sunrise",
+  "sunset",
+};
+
 // One byte a pixel, how much the icon covers it: 0 is background, 255 is icon, between are smooth edges to
 // blend. Row by row from the top left, icon after icon: an icon starts at
 // id * ICONS_24X24_WIDTH * ICONS_24X24_HEIGHT.

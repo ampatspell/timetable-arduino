@@ -12,11 +12,18 @@ SunriseItemRef sunrise_item_init(SunriseItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_SUNRISE,
-      .text = "08:39:00 +2m",
+      .text = "…",
   });
   GUARD_INIT(item->block, sunrise_item_deinit, item);
 
   return item;
+}
+
+void sunrise_item_set_text(SunriseItemRef item, const char *text) {
+  if (!item) {
+    return;
+  }
+  block_set_text(item->block, text);
 }
 
 BlockRef sunrise_item_get_block(SunriseItemRef item) {

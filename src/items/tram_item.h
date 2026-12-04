@@ -8,9 +8,12 @@ typedef struct {
   ContextRef ctx; // for its block; not owned, must outlive the item
 } TramItemOptions;
 
-// The main screen's item for the tram: owns its block and decides what it shows. For now it only has a title. Returns
+// The main screen's item for the tram: owns its block and decides what it shows. Shows "…" until it's set. Returns
 // NULL without a context or if allocation fails. Owned by the main screen (main_screen.h).
 TramItemRef tram_item_init(TramItemOptions options);
+
+// The next departures, one per line; the first two are shown. NULL or empty shows "-". No-op for a NULL item.
+void tram_item_set_departures(TramItemRef item, const char *departures);
 
 // To show on a screen. Owned by the item. NULL for NULL.
 BlockRef tram_item_get_block(TramItemRef item);

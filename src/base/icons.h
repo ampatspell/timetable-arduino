@@ -22,6 +22,10 @@ IconsRef icons_init(void);
 // icon.
 void icons_draw(IconsRef icons, IconId id, IconsDrawOptions options);
 
+// The icon with a name like "bus-stop", for ICON_ID_BUS_STOP. ICON_ID_COUNT, which draws nothing, if there's no such
+// icon, and for NULL.
+IconId icons_get_id(IconsRef icons, const char *name);
+
 // The width and height of every icon, in px. 0 for NULL.
 int16_t icons_get_width(IconsRef icons);
 int16_t icons_get_height(IconsRef icons);

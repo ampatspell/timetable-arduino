@@ -14,7 +14,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 `tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
 
-`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only the Wi-Fi connection is logged.
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only the Wi-Fi connection and the HTTP requests are logged.
 
 ## Display
 
@@ -26,7 +26,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 `screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the state of the Wi-Fi connection (the app sets its text on every loop); a tap anywhere on it slides to the main screen, a list of items. Nothing goes back to the message screen.
 
-Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The time, weather, UV index, sunrise, sunset and tram items only have a title for now. Seven one-line blocks fill the display: a second line in any of them doesn't fit.
+Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The items show "…" until the API has data for them, see Requests. The seven blocks fill the display with two lines each in the message, weather and tram: one more line doesn't fit.
 
 Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to the panel from there, always the whole frame. The canvases are in PSRAM, so `PSRAM=enabled` in `.vscode/arduino.yaml` has to stay.
 
@@ -38,11 +38,26 @@ The controller sleeps when it isn't touched and then doesn't answer on I2C, so i
 
 ## Wi-Fi
 
-The Wi-Fi module (`src/base/wifi.h`) connects in the background, after boot, and again when the connection is lost; `wifi_is_connected(base_get_wifi(base))` tells whether the network can be used. Only the app's message screen uses it, to show the state: connecting, connected, or no Wi-Fi when `base_get_wifi` is NULL.
+The Wi-Fi module (`src/base/wifi.h`) connects in the background, after boot, and again when the connection is lost; `wifi_is_connected(base_get_wifi(base))` tells whether the network can be used. The pollers wait for it, see Requests, and the app's message screen shows the state: connecting, connected, or no Wi-Fi when `base_get_wifi` is NULL.
 
 The network's name and password are in `src/base/wifi_credentials.h`, which git ignores; the sketch doesn't compile without it. In a new checkout, copy `wifi_credentials.example.h` to it. With an empty `WIFI_SSID` the device runs without Wi-Fi. Never commit the credentials or put them in another file.
 
 `wifi.h` is the module and `WiFi.h` the library, and macOS file names ignore case: include the library as `<WiFi.h>`, with angle brackets, and the module as `"wifi.h"`.
+
+## Requests
+
+The API module (`src/api/api.h`) requests the timetable server's endpoints; their URLs, intervals and parsing are in `api.cpp`. The responses are lines of plain text. The main screen owns it and passes the data on to the items.
+
+| Endpoint | Every | Lines | Items |
+|---|---|---|---|
+| `/now` | day | hours, minutes, seconds (local time) | time |
+| `/message` | 6 hours | icon, then the text | message |
+| `/weather` | 10 minutes | icon, temperature, description, UV index, sunrise, sunset | weather, UV index, sunrise, sunset |
+| `/timetable` | 5 minutes | a departure on each; none is an empty body | tram |
+
+Each endpoint has a poller (`src/api/poller.h`), which waits for Wi-Fi and tries again a minute after a failure. The HTTP module (`src/base/http.h`) makes one request at a time on its own task, so the loop and the slides don't wait for the network; handlers run on the loop, from `http_update`. Between requests the time item counts with `millis()`.
+
+The server names icons like `cloud-snow`, which is `ICON_ID_CLOUD_SNOW` (`icons_get_id`); a name that isn't in `tools/icons` is logged and shown without an icon.
 
 ## Context
 
@@ -69,13 +84,14 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h                    what the device does: owns the screens and switches between them
-src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch, the Wi-Fi and the app
+src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch, the Wi-Fi, the HTTP and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
 src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
 src/base/context.cpp/.h           the font and the icons, in one ref to pass to modules; owned by the base
 src/base/font.cpp/.h              draws antialiased text; owned by the context
 src/base/generated/font_10x21.h   the font's pixels and characters; generated, see Font
+src/base/http.cpp/.h              makes HTTP GET requests on its own task; owned by the base
 src/base/icons.cpp/.h             draws antialiased icons; owned by the context
 src/base/generated/icons_24x24.h  the icons' pixels and ids; generated, see Icons
 src/base/point.h                  Point, a position; use it instead of separate x and y
@@ -84,8 +100,10 @@ src/base/touch.cpp/.h             reports taps from the touch controller; owned 
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/base/wifi.cpp/.h              keeps the Wi-Fi connected; owned by the base
 src/base/wifi_credentials.h       the network's name and password; not in git, see Wi-Fi
+src/api/api.cpp/.h                requests the timetable server's data and parses it; owned by the main screen
+src/api/poller.cpp/.h             requests one URL at an interval; owned by the API
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
-src/screens/main_screen.cpp/.h    the list of items: owns the items and shows their blocks on a blocks screen; owned by the app
+src/screens/main_screen.cpp/.h    the list of items: owns the items and the API, and shows the items' blocks on a blocks screen; owned by the app
 src/screens/blocks_screen.cpp/.h  lays out a list of blocks on a screen; owned by the screen that uses it, the main screen
 src/screens/message_screen.cpp/.h  the first screen: a single block, a message that can be changed; owned by the app
 src/items/<name>_item.cpp/.h      one item on the main screen, with its logic and block: message, time, weather, uv_index, sunrise, sunset, tram; owned by the main screen

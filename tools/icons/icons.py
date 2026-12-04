@@ -30,6 +30,10 @@ def get_id(path):
     return "ICON_ID_" + re.sub(r"[^A-Z0-9]+", "_", name.upper())
 
 
+def get_name(icon_id):
+    return icon_id.removeprefix("ICON_ID_").lower().replace("_", "-")
+
+
 def read_icons():
     """The pixels of each icon by id, in the order of the ids: 0 is background, 255 is icon."""
     icons = {}
@@ -65,6 +69,11 @@ def write_header(icons):
         *(f"  {icon_id}," for icon_id in icons),
         "  ICON_ID_COUNT, // not an icon",
         "} IconId;",
+        "",
+        "// The icons' names, by id: ICON_ID_BUS_STOP is bus-stop.",
+        "inline const char *const icons_24x24_names[ICON_ID_COUNT] = {",
+        *(f'  "{get_name(icon_id)}",' for icon_id in icons),
+        "};",
         "",
         "// One byte a pixel, how much the icon covers it: 0 is background, 255 is icon, between are smooth edges to",
         "// blend. Row by row from the top left, icon after icon: an icon starts at",

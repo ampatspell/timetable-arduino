@@ -12,11 +12,18 @@ TramItemRef tram_item_init(TramItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_BUS_STOP,
-      .text = "23:25:00\n23:46:00",
+      .text = "…",
   });
   GUARD_INIT(item->block, tram_item_deinit, item);
 
   return item;
+}
+
+void tram_item_set_departures(TramItemRef item, const char *departures) {
+  if (!item) {
+    return;
+  }
+  block_set_text(item->block, departures && departures[0] ? departures : "-");
 }
 
 BlockRef tram_item_get_block(TramItemRef item) {

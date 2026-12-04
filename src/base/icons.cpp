@@ -25,6 +25,18 @@ void icons_draw(IconsRef icons, IconId id, IconsDrawOptions options) {
                                       ICONS_24X24_HEIGHT);
 }
 
+IconId icons_get_id(IconsRef icons, const char *name) {
+  if (!icons || !name) {
+    return ICON_ID_COUNT;
+  }
+  for (int i = 0; i < ICON_ID_COUNT; i++) {
+    if (strcmp(icons_24x24_names[i], name) == 0) {
+      return (IconId)i;
+    }
+  }
+  return ICON_ID_COUNT;
+}
+
 int16_t icons_get_width(IconsRef icons) {
   return icons ? ICONS_24X24_WIDTH : 0;
 }

@@ -8,9 +8,12 @@ typedef struct {
   ContextRef ctx; // for its block; not owned, must outlive the item
 } UvIndexItemOptions;
 
-// The main screen's item for the UV index: owns its block and decides what it shows. For now it only has a title.
+// The main screen's item for the UV index: owns its block and decides what it shows. Shows "…" until it's set.
 // Returns NULL without a context or if allocation fails. Owned by the main screen (main_screen.h).
 UvIndexItemRef uv_index_item_init(UvIndexItemOptions options);
+
+// The UV index, as it's shown. NULL is empty. No-op for a NULL item.
+void uv_index_item_set_text(UvIndexItemRef item, const char *text);
 
 // To show on a screen. Owned by the item. NULL for NULL.
 BlockRef uv_index_item_get_block(UvIndexItemRef item);

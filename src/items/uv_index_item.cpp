@@ -12,11 +12,18 @@ UvIndexItemRef uv_index_item_init(UvIndexItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_SUN,
-      .text = "0.55 - 0.65",
+      .text = "…",
   });
   GUARD_INIT(item->block, uv_index_item_deinit, item);
 
   return item;
+}
+
+void uv_index_item_set_text(UvIndexItemRef item, const char *text) {
+  if (!item) {
+    return;
+  }
+  block_set_text(item->block, text);
 }
 
 BlockRef uv_index_item_get_block(UvIndexItemRef item) {

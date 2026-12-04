@@ -12,11 +12,18 @@ SunsetItemRef sunset_item_init(SunsetItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_SUNSET,
-      .text = "15:46:00 -1m",
+      .text = "…",
   });
   GUARD_INIT(item->block, sunset_item_deinit, item);
 
   return item;
+}
+
+void sunset_item_set_text(SunsetItemRef item, const char *text) {
+  if (!item) {
+    return;
+  }
+  block_set_text(item->block, text);
 }
 
 BlockRef sunset_item_get_block(SunsetItemRef item) {
