@@ -8,9 +8,8 @@ typedef struct {
   ContextRef ctx; // for its block; not owned, must outlive the item
 } WeatherItemOptions;
 
-// The main screen's item for the weather: owns its block and decides what it shows and what a tap does. For now it only
-// has a title, and taps are logged. Returns NULL without a context or if allocation fails. Owned by the main
-// screen (main_screen.h).
+// The main screen's item for the weather: owns its block and decides what it shows. For now it only has a title.
+// Returns NULL without a context or if allocation fails. Owned by the main screen (main_screen.h).
 WeatherItemRef weather_item_init(WeatherItemOptions options);
 
 // To show on a screen. Owned by the item. NULL for NULL.

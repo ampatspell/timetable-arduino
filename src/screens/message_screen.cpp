@@ -5,29 +5,16 @@
 
 struct MessageScreen {
   BlockRef block;
-  MessageScreenHandler handler;
-  void *context;
 };
-
-static void prv_handle_block_tap(BlockRef block, void *context) {
-  MessageScreenRef screen = (MessageScreenRef)context;
-  if (screen->handler) {
-    screen->handler(screen->context);
-  }
-}
 
 MessageScreenRef message_screen_init(MessageScreenOptions options) {
   GUARD_OPTIONS(options.ctx, "Message screen needs a context");
   ALLOC_REF(MessageScreenRef, screen);
-  screen->handler = options.handler;
-  screen->context = options.context;
 
   screen->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = options.icon,
       .text = options.text,
-      .handler = prv_handle_block_tap,
-      .context = screen,
   });
   GUARD_INIT(screen->block, message_screen_deinit, screen);
 
@@ -59,13 +46,6 @@ void message_screen_draw(MessageScreenRef screen, DisplayRef display) {
   int16_t y = (display->height() - block_get_frame(screen->block).height) / 2;
   block_set_origin(screen->block, Point{.x = SCREEN_MARGIN, .y = y});
   block_draw(screen->block, display);
-}
-
-void message_screen_tap(MessageScreenRef screen, Point point) {
-  if (!screen) {
-    return;
-  }
-  block_tap(screen->block, point);
 }
 
 void message_screen_deinit(MessageScreenRef screen) {

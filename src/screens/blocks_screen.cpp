@@ -2,7 +2,7 @@
 #include "../app.h" // margin
 #include "../base/util.h"
 
-#define BLOCK_GAP 16 // px between blocks; from 16 on, the areas where they take taps don't overlap (block_tap)
+#define BLOCK_GAP 0 // px between blocks
 
 struct BlocksScreen {
   BlockRef blocks[BLOCKS_SCREEN_MAX_BLOCKS]; // the first block_count are set; not owned
@@ -54,17 +54,6 @@ void blocks_screen_draw(BlocksScreenRef screen, DisplayRef display) {
     block_set_origin(block, Point{.x = SCREEN_MARGIN, .y = y});
     block_draw(block, display);
     y += block_get_frame(block).height + BLOCK_GAP;
-  }
-}
-
-void blocks_screen_tap(BlocksScreenRef screen, Point point) {
-  if (!screen) {
-    return;
-  }
-  for (int i = 0; i < screen->block_count; i++) {
-    if (block_tap(screen->blocks[i], point)) {
-      return;
-    }
   }
 }
 

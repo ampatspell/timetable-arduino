@@ -6,15 +6,10 @@
 
 typedef struct Block *BlockRef; // opaque: struct is only defined in block.cpp
 
-// The block was tapped.
-typedef void (*BlockHandler)(BlockRef block, void *context);
-
 typedef struct {
-  ContextRef ctx;       // for its font and icons; not owned, must outlive the block
-  IconId icon;          // the first icon, see block_set_icon
-  const char *text;     // the first text, see block_set_text; NULL is an empty one
-  BlockHandler handler; // may be NULL
-  void *context;        // passed to the handler
+  ContextRef ctx;   // for its font and icons; not owned, must outlive the block
+  IconId icon;      // the first icon, see block_set_icon
+  const char *text; // the first text, see block_set_text; NULL is an empty one
 } BlockOptions;
 
 // An icon with one or two lines of text to the right of it, in the app's colours. The icon is centred on the first
@@ -42,10 +37,5 @@ Rect block_get_frame(BlockRef block);
 // Draws all of it, in its frame. It doesn't clear what was there: the display has to be cleared to
 // BACKGROUND_COLOR (app.h). No-op for a NULL block or display.
 void block_draw(BlockRef block, DisplayRef display);
-
-// A tap at a point on the screen: if it's in the block's frame, or up to 8 px outside it as fingers aren't precise,
-// calls the handler and returns true. Blocks less than 16 px apart overlap: stop at the first that returns true. False
-// for NULL.
-bool block_tap(BlockRef block, Point point);
 
 void block_deinit(BlockRef block);

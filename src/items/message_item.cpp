@@ -3,30 +3,16 @@
 
 struct MessageItem {
   BlockRef block;
-  MessageItemHandler handler;
-  void *context;
 };
-
-static void prv_handle_block_tap(BlockRef block, void *context) {
-  LOG_INFO("Message item tapped");
-  MessageItemRef item = (MessageItemRef)context;
-  if (item->handler) {
-    item->handler(item->context);
-  }
-}
 
 MessageItemRef message_item_init(MessageItemOptions options) {
   GUARD_OPTIONS(options.ctx, "Message item needs a context");
   ALLOC_REF(MessageItemRef, item);
-  item->handler = options.handler;
-  item->context = options.context;
 
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_SUN,
-      .text = "Čau!",
-      .handler = prv_handle_block_tap,
-      .context = item,
+      .text = "Čau, Maija saule!\nMīlu tevi",
   });
   GUARD_INIT(item->block, message_item_deinit, item);
 

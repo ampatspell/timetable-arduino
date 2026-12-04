@@ -5,10 +5,6 @@ struct WeatherItem {
   BlockRef block;
 };
 
-static void prv_handle_block_tap(BlockRef block, void *context) {
-  LOG_INFO("Weather item tapped");
-}
-
 WeatherItemRef weather_item_init(WeatherItemOptions options) {
   GUARD_OPTIONS(options.ctx, "Weather item needs a context");
   ALLOC_REF(WeatherItemRef, item);
@@ -16,9 +12,7 @@ WeatherItemRef weather_item_init(WeatherItemOptions options) {
   item->block = block_init(BlockOptions{
       .ctx = options.ctx,
       .icon = ICON_ID_CLOUD_SNOW,
-      .text = "Laika ziņas",
-      .handler = prv_handle_block_tap,
-      .context = item,
+      .text = "+4.0°\nSkaidrs",
   });
   GUARD_INIT(item->block, weather_item_deinit, item);
 

@@ -5,16 +5,13 @@
 #define TEXT_BUFFER_SIZE 128 // bytes, with the end of the string
 #define MAX_LINES 2
 #define ICON_GAP 8       // px between the icon and the text
-#define LINE_GAP 2       // px between the lines
+#define LINE_GAP 0       // px between the lines
 #define ICON_BASELINE 19 // px from the icon's top to the first line's baseline: centres its capitals on the icon
-#define TAP_MARGIN 8     // px around the frame that also count as the block
 
 struct Block {
   FontRef font;   // not owned
   IconsRef icons; // not owned
-  BlockHandler handler;
-  void *context;
-  Point origin; // the top left corner, on the screen
+  Point origin;   // the top left corner, on the screen
   IconId icon;
   char lines[MAX_LINES][TEXT_BUFFER_SIZE];
   int line_count; // 1 or 2
@@ -63,8 +60,6 @@ BlockRef block_init(BlockOptions options) {
   block->font = context_get_font(options.ctx);
   block->icons = context_get_icons(options.ctx);
   block->icon = options.icon;
-  block->handler = options.handler;
-  block->context = options.context;
   strlcpy(block->text, options.text ? options.text : "", sizeof(block->text));
   prv_update_lines(block);
   block->is_dirty = true;
@@ -142,16 +137,6 @@ void block_draw(BlockRef block, DisplayRef display) {
                    });
     line_origin.y += font_get_height(block->font) + LINE_GAP;
   }
-}
-
-bool block_tap(BlockRef block, Point point) {
-  if (!block || !rect_contains(block_get_frame(block), point, TAP_MARGIN)) {
-    return false;
-  }
-  if (block->handler) {
-    block->handler(block, block->context);
-  }
-  return true;
 }
 
 void block_deinit(BlockRef block) {
