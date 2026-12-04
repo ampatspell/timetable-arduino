@@ -24,7 +24,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It shows the main screen, a list of items. The message screen (`src/screens/message_screen.h`) is kept for later: the app doesn't create it and nothing opens it.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`); a tap anywhere on it slides to the main screen, a list of items. Nothing goes back to the message screen.
 
 Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The time, weather, UV index, sunrise, sunset and tram items only have a title for now. Seven one-line blocks fill the display: a second line in any of them doesn't fit.
 
@@ -32,7 +32,7 @@ Screens are drawn on two full-size canvases (`src/base/canvas.h`) and copied to 
 
 ## Touch
 
-The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap` and the shown `Screen`'s `tap`, if it has one. No screen has one for now, so taps do nothing. Blocks don't take taps.
+The touch module (`src/base/touch.h`) reads the CST816T over I2C (`Wire`, no touch library) and reports taps in the display's rotated coordinates. A tap goes from the base to `app_tap`, `screens_tap` and the shown `Screen`'s `tap`, if it has one. Only the message screen has one, in the app: it shows the main screen. Blocks don't take taps.
 
 The controller sleeps when it isn't touched and then doesn't answer on I2C, so it's only read after its interrupt. The RTC and the IMU are on the same I2C bus, which the touch module starts.
 
@@ -75,9 +75,9 @@ src/base/rect.h                   Rect, a Point and a size
 src/base/touch.cpp/.h             reports taps from the touch controller; owned by the base
 src/base/util.h                   logging, guards, MIN/MAX/CLAMP
 src/screens/screens.cpp/.h        shows one screen at a time and slides to the next; owned by the app
-src/screens/main_screen.cpp/.h    the first screen: owns the items and shows their blocks on a blocks screen; owned by the app
+src/screens/main_screen.cpp/.h    the list of items: owns the items and shows their blocks on a blocks screen; owned by the app
 src/screens/blocks_screen.cpp/.h  lays out a list of blocks on a screen; owned by the screen that uses it, the main screen
-src/screens/message_screen.cpp/.h  a screen with a single block, a message that can be changed; not used for now
+src/screens/message_screen.cpp/.h  the first screen: a single block, a message that can be changed; owned by the app
 src/items/<name>_item.cpp/.h      one item on the main screen, with its logic and block: message, time, weather, uv_index, sunrise, sunset, tram; owned by the main screen
 src/block/block.cpp/.h            an icon with one or two lines of text, to put on a screen; owned by the screen or an item
 src/<folder>/<name>.cpp/.h        one feature each

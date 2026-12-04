@@ -9,7 +9,7 @@ typedef struct {
   ContextRef ctx; // for its items; not owned, must outlive the main screen
 } MainScreenOptions;
 
-// The screen the app starts with: owns the items (src/items), from top to bottom the message, time, weather,
+// The screen after the message screen: owns the items (src/items), from top to bottom the message, time, weather,
 // UV index, sunrise, sunset and tram, and a blocks screen (blocks_screen.h) that lays out their blocks. What an item
 // shows is up to the item.
 // Returns NULL without a context or if allocation fails. Owned by the app (app.h), which passes it to the screens
