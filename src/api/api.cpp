@@ -3,14 +3,12 @@
 #include "poller.h"
 
 #define BASE_URL "http://timetable.app.amateurinmotion.com"
-#define TIME_URL BASE_URL "/now"
 #define MESSAGE_URL BASE_URL "/message"
 #define WEATHER_URL BASE_URL "/weather?lat=56.95570916409245&lng=24.12422103404933"
 #define TRAM_URL BASE_URL "/timetable?route=riga_tram_1&stop=3123&direction=1"
 
 #define MINUTE_MS (60UL * 1000)
 #define HOUR_MS (60 * MINUTE_MS)
-#define TIME_INTERVAL_MS (1 * HOUR_MS)
 #define MESSAGE_INTERVAL_MS (6 * HOUR_MS)
 #define WEATHER_INTERVAL_MS (10 * MINUTE_MS)
 #define TRAM_INTERVAL_MS (1 * MINUTE_MS)
@@ -21,26 +19,10 @@
 struct Api {
   ApiHandlers handlers;
   void *context;
-  PollerRef time_poller;
   PollerRef message_poller;
   PollerRef weather_poller;
   PollerRef tram_poller;
 };
-
-// Hours, minutes and seconds, each on a line.
-static bool prv_handle_time(const char *body, void *context) {
-  ApiRef api = (ApiRef)context;
-  int hours, minutes, seconds;
-  if (sscanf(body, "%d %d %d", &hours, &minutes, &seconds) != 3 || hours < 0 || hours > 23 || minutes < 0 ||
-      minutes > 59 || seconds < 0 || seconds > 59) {
-    LOG_ERROR("Unexpected time: %s", body);
-    return false;
-  }
-  if (api->handlers.time) {
-    api->handlers.time(hours, minutes, seconds, api->context);
-  }
-  return true;
-}
 
 // The icon's name on the first line, then the text.
 static bool prv_handle_message(const char *body, void *context) {
@@ -108,9 +90,6 @@ ApiRef api_init(ApiOptions options) {
   api->handlers = options.handlers;
   api->context = options.context;
 
-  api->time_poller = prv_create_poller(api, options, TIME_URL, TIME_INTERVAL_MS, prv_handle_time);
-  GUARD_INIT(api->time_poller, api_deinit, api);
-
   api->message_poller = prv_create_poller(api, options, MESSAGE_URL, MESSAGE_INTERVAL_MS, prv_handle_message);
   GUARD_INIT(api->message_poller, api_deinit, api);
 
@@ -127,20 +106,19 @@ void api_update(ApiRef api) {
   if (!api) {
     return;
   }
-  poller_update(api->time_poller);
   poller_update(api->message_poller);
   poller_update(api->weather_poller);
   poller_update(api->tram_poller);
 }
 
 bool api_is_up_to_date(ApiRef api) {
-  return api && poller_is_up_to_date(api->time_poller) && poller_is_up_to_date(api->message_poller) &&
-         poller_is_up_to_date(api->weather_poller) && poller_is_up_to_date(api->tram_poller);
+  return api && poller_is_up_to_date(api->message_poller) && poller_is_up_to_date(api->weather_poller) &&
+         poller_is_up_to_date(api->tram_poller);
 }
 
 bool api_has_failed(ApiRef api) {
-  return api && (poller_has_failed(api->time_poller) || poller_has_failed(api->message_poller) ||
-                 poller_has_failed(api->weather_poller) || poller_has_failed(api->tram_poller));
+  return api && (poller_has_failed(api->message_poller) || poller_has_failed(api->weather_poller) ||
+                 poller_has_failed(api->tram_poller));
 }
 
 void api_deinit(ApiRef api) {
@@ -150,6 +128,5 @@ void api_deinit(ApiRef api) {
   poller_deinit(api->tram_poller);
   poller_deinit(api->weather_poller);
   poller_deinit(api->message_poller);
-  poller_deinit(api->time_poller);
   free(api);
 }

@@ -89,6 +89,7 @@ AppRef app_init(AppOptions options) {
 
   app->main_screen = main_screen_init(MainScreenOptions{
       .ctx = ctx,
+      .clock = base_get_clock(app->base),
       .http = base_get_http(app->base),
       .wifi = base_get_wifi(app->base),
   });

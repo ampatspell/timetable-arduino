@@ -15,6 +15,7 @@ struct Base {
   ContextRef ctx;
   TouchRef touch; // NULL if it didn't start
   WifiRef wifi;   // NULL if it didn't start or there's no network in wifi_credentials.h
+  ClockRef clock;
   HttpRef http;
   AppRef app;
 };
@@ -62,6 +63,9 @@ BaseRef base_init(void) {
   // Not guarded either. It connects later, in base_loop.
   base->wifi = wifi_init(WifiOptions{.ssid = WIFI_SSID, .password = WIFI_PASSWORD});
 
+  base->clock = clock_init(ClockOptions{.wifi = base->wifi});
+  GUARD_INIT(base->clock, base_deinit, base);
+
   base->http = http_init();
   GUARD_INIT(base->http, base_deinit, base);
 
@@ -78,6 +82,7 @@ void base_loop(BaseRef base) {
   }
   touch_update(base->touch);
   wifi_update(base->wifi);
+  clock_update(base->clock);
   http_update(base->http);
   app_update(base->app);
   app_draw(base->app);
@@ -96,6 +101,10 @@ WifiRef base_get_wifi(BaseRef base) {
   return base ? base->wifi : NULL;
 }
 
+ClockRef base_get_clock(BaseRef base) {
+  return base ? base->clock : NULL;
+}
+
 HttpRef base_get_http(BaseRef base) {
   return base ? base->http : NULL;
 }
@@ -106,6 +115,7 @@ void base_deinit(BaseRef base) {
   }
   app_deinit(base->app);
   http_deinit(base->http);
+  clock_deinit(base->clock);
   wifi_deinit(base->wifi);
   touch_deinit(base->touch);
   context_deinit(base->ctx);

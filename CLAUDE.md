@@ -14,7 +14,7 @@ Arduino sketch for the **Waveshare ESP32-S3-Touch-LCD-1.69** (ESP32-S3, 1.69" 24
 
 `tools/upload.sh` (VS Code task "Upload and monitor") builds and uploads, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port). The monitor needs a terminal: started in the background without one it shows no log.
 
-`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only the Wi-Fi connection and the HTTP requests are logged.
+`LOG_*` (util.h) go over USB through `USBSerial` (defined in `base.cpp`), not `Serial`: `CDCOnBoot` is off in `.vscode/arduino.yaml`, so `Serial` is the UART pins. `USBMode=hwcdc` has to stay. `base_init` doesn't wait for USB, unlike watchy's: tested on the board, waiting for `USBSerial` made no difference. After an upload the monitor shows the boot log from "Display ready" on, about 2 s after it opens; the first line ("Base starting") is lost either way. After boot only the Wi-Fi connection, the clock being set and the HTTP requests are logged.
 
 ## Display
 
@@ -24,7 +24,7 @@ The SPI clock is 80 MHz (`DISPLAY_SPI_HZ` in `base.cpp`), above the ST7789's rat
 
 ## Screens
 
-`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the status: connecting to Wi-Fi or requesting data, that either failed (it keeps trying), or no Wi-Fi when `base_get_wifi` is NULL (the app sets its text on every loop). The app slides to the main screen, a list of items, once every endpoint's data is up to date (`main_screen_is_up_to_date`). It goes back to the message screen when the data hasn't been up to date for 10 minutes (`OUTDATED_MS` in `app.cpp`): a request to any endpoint keeps failing, or is due and there's no Wi-Fi.
+`screens_show` (`src/screens/screens.h`) slides to a `Screen`, a struct of handlers: `update` returns whether the screen has to be drawn again, `draw` draws all of it. The app has one `Screen` per feature that fills the display, and decides which to show and from which side it comes in. It starts with the message screen (`src/screens/message_screen.h`), which shows the status: connecting to Wi-Fi or requesting data, that either failed (it keeps trying), or no Wi-Fi when `base_get_wifi` is NULL (the app sets its text on every loop). The app slides to the main screen, a list of items, once the clock is set and every endpoint's data is up to date (`main_screen_is_up_to_date`). It goes back to the message screen when the data hasn't been up to date for 10 minutes (`OUTDATED_MS` in `app.cpp`): a request to any endpoint keeps failing, or is due and there's no Wi-Fi.
 
 Each block on the main screen belongs to an item (`src/items`), a module with that item's logic: it owns the block and changes what it shows. The main screen owns the items and passes their blocks to a blocks screen (`src/screens/blocks_screen.h`), which only lays them out and draws them. The app calls `main_screen_update_items` on every loop, also while another screen is shown; it calls the items' `_update`. `main_screen_update` is the `Screen`'s `update` and only runs while the main screen is shown. The items show "…" until the API has data for them, see Requests. The seven blocks fill the display with two lines each in the message, weather and tram: one more line doesn't fit.
 
@@ -44,18 +44,21 @@ The network's name and password are in `src/base/wifi_credentials.h`, which git 
 
 `wifi.h` is the module and `WiFi.h` the library, and macOS file names ignore case: include the library as `<WiFi.h>`, with angle brackets, and the module as `"wifi.h"`.
 
+## Clock
+
+The clock (`src/base/clock.h`) gets the time from `pool.ntp.org` with the SDK's SNTP, first when Wi-Fi connects and then every 3 hours, and keeps running without Wi-Fi. The time zone, Riga with its summer time rule, is `TIME_ZONE` in `clock.cpp`. The SDK waits up to 5 s before the first request; that's built into the core. The time item shows it with `clock_get_time`. A failed sync isn't reported: the message screen stays on "Requesting data…" until the clock is set.
+
 ## Requests
 
 The API module (`src/api/api.h`) requests the timetable server's endpoints; their URLs, intervals and parsing are in `api.cpp`. The responses are lines of plain text. The main screen owns it and passes the data on to the items.
 
 | Endpoint | Every | Lines | Items |
 |---|---|---|---|
-| `/now` | day | hours, minutes, seconds (local time) | time |
 | `/message` | 6 hours | icon, then the text | message |
 | `/weather` | 10 minutes | icon, temperature, description, UV index, sunrise, sunset | weather, UV index, sunrise, sunset |
-| `/timetable` | 5 minutes | a departure on each; none is an empty body | tram |
+| `/timetable` | minute | a departure on each; none is an empty body | tram |
 
-Each endpoint has a poller (`src/api/poller.h`), which waits for Wi-Fi and tries again a minute after a failure, also when the response isn't as expected. The HTTP module (`src/base/http.h`) makes one request at a time on its own task, so the loop and the slides don't wait for the network; handlers run on the loop, from `http_update`. Between requests the time item counts with `millis()`.
+Each endpoint has a poller (`src/api/poller.h`), which waits for Wi-Fi and tries again a minute after a failure, also when the response isn't as expected. The HTTP module (`src/base/http.h`) makes one request at a time on its own task, so the loop and the slides don't wait for the network; handlers run on the loop, from `http_update`.
 
 The server names icons like `cloud-snow`, which is `ICON_ID_CLOUD_SNOW` (`icons_get_id`); a name that isn't in `tools/icons` is logged and shown without an icon.
 
@@ -84,9 +87,10 @@ Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`
 ```
 timetable.ino                     #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h                    what the device does: owns the screens and switches between them
-src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch, the Wi-Fi, the HTTP and the app
+src/base/base.cpp/.h              the foundation: starts the serial log and the display, owns the context, the touch, the Wi-Fi, the clock, the HTTP and the app
 src/base/display.h                DisplayRef, the type of the library's display
 src/base/canvas.cpp/.h            an off-screen buffer in PSRAM to draw on like on the display
+src/base/clock.cpp/.h             the local time, from NTP; owned by the base
 src/base/color.cpp/.h             blends RGB565 colours, for the smooth edges of text and icons
 src/base/context.cpp/.h           the font and the icons, in one ref to pass to modules; owned by the base
 src/base/font.cpp/.h              draws antialiased text; owned by the context

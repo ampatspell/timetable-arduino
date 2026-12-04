@@ -12,6 +12,7 @@
 
 struct MainScreen {
   IconsRef icons; // not owned
+  ClockRef clock; // not owned
   MessageItemRef message_item;
   TimeItemRef time_item;
   WeatherItemRef weather_item;
@@ -29,10 +30,6 @@ static IconId prv_get_icon(MainScreenRef screen, const char *name) {
     LOG_ERROR("There's no icon %s", name); // goes on without one
   }
   return icon;
-}
-
-static void prv_handle_time(int hours, int minutes, int seconds, void *context) {
-  time_item_set_time(((MainScreenRef)context)->time_item, hours, minutes, seconds);
 }
 
 static void prv_handle_message(const char *icon, const char *text, void *context) {
@@ -57,11 +54,12 @@ MainScreenRef main_screen_init(MainScreenOptions options) {
   GUARD_OPTIONS(options.ctx, "Main screen needs a context");
   ALLOC_REF(MainScreenRef, screen);
   screen->icons = context_get_icons(options.ctx);
+  screen->clock = options.clock;
 
   screen->message_item = message_item_init(MessageItemOptions{.ctx = options.ctx});
   GUARD_INIT(screen->message_item, main_screen_deinit, screen);
 
-  screen->time_item = time_item_init(TimeItemOptions{.ctx = options.ctx});
+  screen->time_item = time_item_init(TimeItemOptions{.ctx = options.ctx, .clock = options.clock});
   GUARD_INIT(screen->time_item, main_screen_deinit, screen);
 
   screen->weather_item = weather_item_init(WeatherItemOptions{.ctx = options.ctx});
@@ -96,7 +94,6 @@ MainScreenRef main_screen_init(MainScreenOptions options) {
       .wifi = options.wifi,
       .handlers =
           {
-              .time = prv_handle_time,
               .message = prv_handle_message,
               .weather = prv_handle_weather,
               .tram = prv_handle_tram,
@@ -122,7 +119,7 @@ void main_screen_update_items(MainScreenRef screen) {
 }
 
 bool main_screen_is_up_to_date(MainScreenRef screen) {
-  return screen && api_is_up_to_date(screen->api);
+  return screen && clock_is_set(screen->clock) && api_is_up_to_date(screen->api);
 }
 
 bool main_screen_has_failed(MainScreenRef screen) {
