@@ -7,7 +7,7 @@
 
 #define SERIAL_BAUD 115200
 #define DISPLAY_SPI_HZ 80000000 // above the ST7789's rated 62.5 MHz; the next slower one is 40000000
-#define DISPLAY_ROTATION 1      // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
+#define DISPLAY_ROTATION 3      // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
 #define DISPLAY_ROW_OFFSET 20   // the panel's 280 rows start at row 20 of the controller's memory
 
 struct Base {
