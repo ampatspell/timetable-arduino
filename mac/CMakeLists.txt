@@ -27,3 +27,11 @@ set_target_properties(timetable PROPERTIES
 target_include_directories(timetable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shim) # Arduino.h
 target_compile_options(timetable PRIVATE -Wall -Wno-unused-parameter)
 target_link_libraries(timetable PRIVATE "-framework AppKit" "-framework QuartzCore")
+
+# Signs the whole bundle after every build; the linker only signs the executable. "-" is ad-hoc: no certificate, enough
+# to run on this Mac.
+set(CODESIGN_IDENTITY "-" CACHE STRING "codesign identity for Timetable.app; - is ad-hoc")
+add_custom_command(TARGET timetable POST_BUILD
+  COMMAND codesign --force --sign "${CODESIGN_IDENTITY}" "$<TARGET_BUNDLE_DIR:timetable>"
+  COMMENT "Signing Timetable.app (${CODESIGN_IDENTITY})"
+  VERBATIM)
