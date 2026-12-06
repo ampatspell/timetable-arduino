@@ -1,8 +1,7 @@
-#include "clock.h"
-#include "util.h"
+#include "../base/clock.h"
+#include "../base/util.h"
 #include <esp_sntp.h>
 
-#define TIME_ZONE "EET-2EEST,M3.5.0/3,M10.5.0/4" // Riga: summer time from the last Sunday of March to that of October
 #define NTP_SERVER "pool.ntp.org"
 
 struct Clock {
@@ -26,7 +25,7 @@ void clock_update(ClockRef clock) {
       return; // NTP would fail, and then wait longer and longer to try again
     }
     clock->is_started = true;
-    configTzTime(TIME_ZONE, NTP_SERVER);
+    configTzTime(CLOCK_TIME_ZONE, NTP_SERVER);
   }
   // Not whether time() is plausible: it keeps running through a reset, without having been set since. Getting the
   // status also resets it, so it's completed once for every answer.

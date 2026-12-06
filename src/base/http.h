@@ -8,7 +8,8 @@ typedef struct Http *HttpRef; // opaque: struct is only defined in http.cpp
 // connection, a status other than 200, or a body of more than 1023 bytes. Why is logged.
 typedef void (*HttpHandler)(const char *body, void *context);
 
-// Makes HTTP GET requests, one at a time, on a task of its own, so the loop doesn't wait for the network. http:// only.
+// Makes HTTP GET requests, one at a time, on a task of its own (src/arduino/http.cpp: HTTPClient on a FreeRTOS task;
+// mac/http.mm: NSURLSession), so the loop doesn't wait for the network. http:// only.
 // Create only one. Returns NULL if allocation fails. Owned by the base (base.h).
 HttpRef http_init(void);
 

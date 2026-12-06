@@ -1,5 +1,5 @@
 #include "touch.h"
-#include "util.h"
+#include "../base/util.h"
 #include <Wire.h>
 #include <pin_config.h> // touch pins
 
@@ -12,7 +12,7 @@
 #define TAP_DISTANCE 20 // px, how far the finger may move in a tap, in each direction
 
 struct Touch {
-  DisplayRef display; // not owned
+  Arduino_GFX *gfx; // not owned
   TouchHandler handler;
   void *context;
   volatile bool is_interrupted; // set by the interrupt: there's something to read
@@ -35,10 +35,10 @@ static bool prv_read(uint8_t reg, uint8_t *data, size_t size) {
 }
 
 // The controller's points are those of the panel when it isn't rotated.
-static Point prv_rotate(DisplayRef display, Point point) {
-  int16_t right = display->width() - 1;
-  int16_t bottom = display->height() - 1;
-  switch (display->getRotation()) {
+static Point prv_rotate(Arduino_GFX *gfx, Point point) {
+  int16_t right = gfx->width() - 1;
+  int16_t bottom = gfx->height() - 1;
+  switch (gfx->getRotation()) {
   case 1:
     return Point{.x = point.y, .y = (int16_t)(bottom - point.x)};
   case 2:
@@ -71,9 +71,9 @@ static void prv_finger_up(TouchRef touch) {
 }
 
 TouchRef touch_init(TouchOptions options) {
-  GUARD_OPTIONS(options.display, "Touch needs a display");
+  GUARD_OPTIONS(options.gfx, "Touch needs the panel");
   ALLOC_REF(TouchRef, touch);
-  touch->display = options.display;
+  touch->gfx = options.gfx;
   touch->handler = options.handler;
   touch->context = options.context;
 
@@ -116,7 +116,7 @@ void touch_update(TouchRef touch) {
       .x = (int16_t)((data[1] & 0x0F) << 8 | data[2]), // the high bits are something else
       .y = (int16_t)((data[3] & 0x0F) << 8 | data[4]),
   };
-  prv_finger_down(touch, prv_rotate(touch->display, point));
+  prv_finger_down(touch, prv_rotate(touch->gfx, point));
 }
 
 void touch_deinit(TouchRef touch) {

@@ -16,6 +16,18 @@
       "runOptions": {
         "instanceLimit": 2
       }
+    },
+    {
+      "label": "Run on macOS",
+      "detail": "Build and run the timetable in a window (tools/run-mac.sh)",
+      "type": "shell",
+      "command": "./tools/run-mac.sh",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
-#include "wifi.h"
-#include "util.h"
+#include "../base/wifi.h"
+#include "../base/util.h"
 #include <WiFi.h> // the library's, not wifi.h
 
 #define RETRY_MS 30000 // without a connection, from one attempt to the next

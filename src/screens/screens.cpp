@@ -20,7 +20,7 @@ struct Screens {
 
 static void prv_draw_screen(ScreensRef screens, CanvasRef canvas) {
   DisplayRef display = canvas_get_display(canvas);
-  display->fillScreen(screens->background);
+  display_fill(display, screens->background);
   if (screens->screen.draw) {
     screens->screen.draw(display, screens->screen.context);
   }
@@ -30,11 +30,11 @@ static void prv_draw_screen(ScreensRef screens, CanvasRef canvas) {
 static int16_t prv_get_offset(ScreensRef screens) {
   uint32_t elapsed_ms = millis() - screens->slide_start_ms;
   float t = MIN(elapsed_ms, SLIDE_DURATION_MS) / (float)SLIDE_DURATION_MS;
-  return lroundf(t * t * (3 - 2 * t) * screens->display->width());
+  return lroundf(t * t * (3 - 2 * t) * display_get_width(screens->display));
 }
 
 static void prv_draw_slide(ScreensRef screens) {
-  int16_t width = screens->display->width();
+  int16_t width = display_get_width(screens->display);
   int16_t sign = screens->direction == SCREENS_DIRECTION_LEFT ? -1 : 1;
   int16_t x = sign * screens->offset;
   canvas_draw(screens->canvas, screens->display, Point{.x = x, .y = 0});
@@ -54,7 +54,10 @@ ScreensRef screens_init(ScreensOptions options) {
   screens->display = options.display;
   screens->background = options.background;
 
-  CanvasOptions canvas_options = {.width = options.display->width(), .height = options.display->height()};
+  CanvasOptions canvas_options = {
+      .width = display_get_width(options.display),
+      .height = display_get_height(options.display),
+  };
   screens->canvas = canvas_init(canvas_options);
   GUARD_INIT(screens->canvas, screens_deinit, screens);
 
@@ -120,7 +123,7 @@ void screens_draw(ScreensRef screens) {
     return;
   }
   prv_draw_slide(screens);
-  if (screens->offset >= screens->display->width()) {
+  if (screens->offset >= display_get_width(screens->display)) {
     prv_end_slide(screens);
   }
 }

@@ -48,7 +48,7 @@ void blocks_screen_draw(BlocksScreenRef screen, DisplayRef display) {
   if (!screen || !display) {
     return;
   }
-  int16_t y = MAX((display->height() - prv_get_height(screen)) / 2, 0);
+  int16_t y = MAX((display_get_height(display) - prv_get_height(screen)) / 2, 0);
   for (int i = 0; i < screen->block_count; i++) {
     BlockRef block = screen->blocks[i];
     block_set_origin(block, Point{.x = SCREEN_MARGIN, .y = y});

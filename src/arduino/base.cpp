@@ -1,17 +1,19 @@
-#include "base.h"
+#include "../base/base.h"
 #include "../app.h"
+#include "../base/util.h"
 #include "touch.h"
-#include "util.h"
 #include "wifi_credentials.h" // not in git: copy wifi_credentials.example.h
-#include <pin_config.h>       // LCD pins and size
+#include <Arduino_GFX_Library.h>
+#include <pin_config.h> // LCD pins and size
 
-#define SERIAL_BAUD 115200
+// The base on the board, see base.h.
+
 #define DISPLAY_SPI_HZ 80000000 // above the ST7789's rated 62.5 MHz; the next slower one is 40000000
 #define DISPLAY_ROTATION 3      // quarter turns clockwise: 1 is landscape, 280 x 240; 3 is landscape the other way up
 #define DISPLAY_ROW_OFFSET 20   // the panel's 280 rows start at row 20 of the controller's memory
 
 struct Base {
-  DisplayRef display; // s_display, not owned
+  DisplayRef display; // draws on s_gfx
   ContextRef ctx;
   TouchRef touch; // NULL if it didn't start
   WifiRef wifi;   // NULL if it didn't start or there's no network in wifi_credentials.h
@@ -20,21 +22,27 @@ struct Base {
   AppRef app;
 };
 
-HWCDC USBSerial; // declared in util.h, for LOG_*
-
 // The library's C++ objects; static, so there's nothing to allocate or free.
 static Arduino_ESP32SPI s_bus(LCD_DC, LCD_CS, LCD_SCK, LCD_MOSI);
-static Arduino_ST7789 s_display(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, 0,
-                                DISPLAY_ROW_OFFSET, 0, DISPLAY_ROW_OFFSET);
+static Arduino_ST7789 s_gfx(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, 0,
+                            DISPLAY_ROW_OFFSET, 0, DISPLAY_ROW_OFFSET);
+
+static void prv_draw_display(Point origin, const uint16_t *pixels, int16_t width, int16_t height, void *context) {
+  // The library doesn't change the pixels, but its parameter isn't const.
+  s_gfx.draw16bitRGBBitmap(origin.x, origin.y, (uint16_t *)pixels, width, height);
+}
 
 static DisplayRef prv_display_begin(void) {
-  DisplayRef display = &s_display;
-  GUARD_NOT_NULL(display->begin(DISPLAY_SPI_HZ), "Failed to start the display");
-  display->fillScreen(BACKGROUND_COLOR); // before the backlight, so what was in its memory doesn't show
+  GUARD_NOT_NULL(s_gfx.begin(DISPLAY_SPI_HZ), "Failed to start the display");
+  s_gfx.fillScreen(BACKGROUND_COLOR); // before the backlight, so what was in its memory doesn't show
   pinMode(LCD_BL, OUTPUT);
   digitalWrite(LCD_BL, HIGH);
-  LOG_INFO("Display ready: %d x %d", display->width(), display->height());
-  return display;
+  LOG_INFO("Display ready: %d x %d", s_gfx.width(), s_gfx.height());
+  return display_init(DisplayOptions{
+      .width = s_gfx.width(),
+      .height = s_gfx.height(),
+      .handler = prv_draw_display,
+  });
 }
 
 static void prv_handle_tap(Point point, void *context) {
@@ -42,7 +50,7 @@ static void prv_handle_tap(Point point, void *context) {
 }
 
 BaseRef base_init(void) {
-  USBSerial.begin(SERIAL_BAUD);
+  platform_init();
   LOG_INFO("Base starting, reset reason: %d", (int)esp_reset_reason());
 
   ALLOC_REF(BaseRef, base);
@@ -55,7 +63,7 @@ BaseRef base_init(void) {
 
   // Not guarded: without touch there's still something to see.
   base->touch = touch_init(TouchOptions{
-      .display = base->display,
+      .gfx = &s_gfx,
       .handler = prv_handle_tap,
       .context = base,
   });
@@ -119,5 +127,6 @@ void base_deinit(BaseRef base) {
   wifi_deinit(base->wifi);
   touch_deinit(base->touch);
   context_deinit(base->ctx);
+  display_deinit(base->display);
   free(base);
 }

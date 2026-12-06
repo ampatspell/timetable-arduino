@@ -26,6 +26,11 @@ void icons_draw(IconsRef icons, IconId id, IconsDrawOptions options);
 // icon, and for NULL.
 IconId icons_get_id(IconsRef icons, const char *name);
 
+// An icon's pixels, one byte each, how much the icon covers it: 0 to 255. Row by row from the top left, width * height
+// bytes; don't free them. For drawing it somewhere else than on a display, like the macOS status bar. NULL for NULL and
+// for an id that isn't an icon.
+const uint8_t *icons_get_coverage(IconsRef icons, IconId id);
+
 // The width and height of every icon, in px. 0 for NULL.
 int16_t icons_get_width(IconsRef icons);
 int16_t icons_get_height(IconsRef icons);

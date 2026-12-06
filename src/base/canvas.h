@@ -10,9 +10,9 @@ typedef struct {
   int16_t height; // px, > 0
 } CanvasOptions;
 
-// An off-screen buffer to draw on like on the display. It takes width * height * 2 bytes, in PSRAM: the PSRAM board
-// option has to be on. Its pixels are undefined until they're drawn. Returns NULL if a size isn't > 0 or allocation
-// fails. Owned by the module that creates it.
+// An off-screen buffer to draw on like on the panel. It takes width * height * 2 bytes, in PSRAM on the board
+// (platform_alloc_large, platform.h): the PSRAM board option has to be on. Its pixels are undefined until they're
+// drawn. Returns NULL if a size isn't > 0 or allocation fails. Owned by the module that creates it.
 CanvasRef canvas_init(CanvasOptions options);
 
 // Draws on the canvas. Owned by the canvas. NULL for NULL.

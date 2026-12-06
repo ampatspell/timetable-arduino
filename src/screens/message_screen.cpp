@@ -43,7 +43,7 @@ void message_screen_draw(MessageScreenRef screen, DisplayRef display) {
   if (!screen || !display) {
     return;
   }
-  int16_t y = (display->height() - block_get_frame(screen->block).height) / 2;
+  int16_t y = (display_get_height(display) - block_get_frame(screen->block).height) / 2;
   block_set_origin(screen->block, Point{.x = SCREEN_MARGIN, .y = y});
   block_draw(screen->block, display);
 }

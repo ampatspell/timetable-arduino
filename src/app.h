@@ -1,10 +1,11 @@
 #pragma once
 
 #include "base/base.h"
+#include "base/color.h"
 
 // The app's colours. The base clears the display to the background; text is drawn on it.
-#define BACKGROUND_COLOR RGB565(230, 150, 222) // pink; Rgb565::new(28, 37, 27) in the previous app
-#define TEXT_COLOR RGB565(255, 255, 255)       // white
+#define BACKGROUND_COLOR COLOR_RGB(230, 150, 222) // pink; Rgb565::new(28, 37, 27) in the previous app
+#define TEXT_COLOR COLOR_RGB(255, 255, 255)       // white
 
 #define SCREEN_MARGIN 25 // px, left of what's on a screen, so that it lines up between screens
 

@@ -21,8 +21,7 @@ void icons_draw(IconsRef icons, IconId id, IconsDrawOptions options) {
   for (int i = 0; i < ICON_SIZE; i++) {
     icons->pixels[i] = color_blend(options.color, options.background, icon[i]);
   }
-  options.display->draw16bitRGBBitmap(options.origin.x, options.origin.y, icons->pixels, ICONS_24X24_WIDTH,
-                                      ICONS_24X24_HEIGHT);
+  display_draw_bitmap(options.display, options.origin, icons->pixels, ICONS_24X24_WIDTH, ICONS_24X24_HEIGHT);
 }
 
 IconId icons_get_id(IconsRef icons, const char *name) {
@@ -35,6 +34,13 @@ IconId icons_get_id(IconsRef icons, const char *name) {
     }
   }
   return ICON_ID_COUNT;
+}
+
+const uint8_t *icons_get_coverage(IconsRef icons, IconId id) {
+  if (!icons || id < 0 || id >= ICON_ID_COUNT) {
+    return NULL;
+  }
+  return &icons_24x24_data[id * ICON_SIZE];
 }
 
 int16_t icons_get_width(IconsRef icons) {

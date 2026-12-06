@@ -1,13 +1,10 @@
 #pragma once
 
-#include <Arduino.h>
-#include <HWCDC.h>
+#include "platform.h"
 
-// The log, over USB. Serial is the UART pins while the CDCOnBoot board option is off. Defined and started by the base.
-extern HWCDC USBSerial;
-
-#define LOG_ERROR(fmt, ...) USBSerial.printf("[E] " fmt "\n", ##__VA_ARGS__)
-#define LOG_INFO(fmt, ...) USBSerial.printf("[I] " fmt "\n", ##__VA_ARGS__)
+// The log: over USB on the board, stdout on macOS (platform.h).
+#define LOG_ERROR(fmt, ...) platform_log("[E] " fmt "\n", ##__VA_ARGS__)
+#define LOG_INFO(fmt, ...) platform_log("[I] " fmt "\n", ##__VA_ARGS__)
 
 #define GUARD_NOT_NULL(ptr, fmt, ...)                                                                                  \
   do {                                                                                                                 \

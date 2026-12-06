@@ -40,7 +40,8 @@ static void prv_draw_glyph(FontRef font, const uint8_t *glyph, int16_t x, FontTe
   for (int i = 0; i < GLYPH_SIZE; i++) {
     font->pixels[i] = color_blend(options.color, options.background, glyph ? glyph[i] : 0);
   }
-  options.display->draw16bitRGBBitmap(x, options.origin.y, font->pixels, FONT_10X21_WIDTH, FONT_10X21_HEIGHT);
+  display_draw_bitmap(options.display, Point{.x = x, .y = options.origin.y}, font->pixels, FONT_10X21_WIDTH,
+                      FONT_10X21_HEIGHT);
 }
 
 FontRef font_init(void) {

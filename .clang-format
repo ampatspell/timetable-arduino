@@ -5,3 +5,11 @@ UseTab: Never
 PointerAlignment: Right
 ColumnLimit: 120
 AllowShortFunctionsOnASingleLine: None
+---
+Language: ObjC
+BasedOnStyle: LLVM
+IndentWidth: 2
+UseTab: Never
+PointerAlignment: Right
+ColumnLimit: 120
+AllowShortFunctionsOnASingleLine: None

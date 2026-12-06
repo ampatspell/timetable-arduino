@@ -3,16 +3,20 @@
 #include "wifi.h"
 #include <time.h>
 
+#define CLOCK_TIME_ZONE                                                                                                \
+  "EET-2EEST,M3.5.0/3,M10.5.0/4" // Riga: summer time from the last Sunday of March to that of October
+
 typedef struct Clock *ClockRef; // opaque: struct is only defined in clock.cpp
 
 typedef struct {
   WifiRef wifi; // not owned, must outlive the clock; NULL never sets it
 } ClockOptions;
 
-// The time in Riga, with summer time, from an NTP server. Asks for it when Wi-Fi first connects, which takes up to 5 s
-// more than the answer (the SDK waits a random time first), then every 3 hours. Runs by itself in between, also without
-// Wi-Fi. Create only one: it sets the system's time and time zone. Returns NULL if allocation fails. Owned by the base
-// (base.h).
+// The time in Riga, with summer time (CLOCK_TIME_ZONE). On macOS (mac/clock.cpp) it's the Mac's clock, set from the
+// start. On the board (src/arduino/clock.cpp) it comes from an NTP server: Asks for it when Wi-Fi first connects, which
+// takes up to 5 s more than the answer (the SDK waits a random time first), then every 3 hours. Runs by itself in
+// between, also without Wi-Fi. Create only one: it sets the system's time and time zone. Returns NULL if allocation
+// fails. Owned by the base (base.h).
 ClockRef clock_init(ClockOptions options);
 
 // Call on every loop: starts NTP when Wi-Fi is connected, and notices and logs when the time is set. No-op for NULL.
